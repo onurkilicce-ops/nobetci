@@ -1707,6 +1707,88 @@
         "degisiklik": "Bildirim tekrar süresi 2 sa → 4 sa",
         "onay": "Klinik Direktör, kurul 09/2027"
       }
+    ],
+    "esik_etki": [
+      {
+        "esik": 0.15,
+        "bildirim": 3.9,
+        "ppv": 0.12,
+        "duyarlilik": 0.84,
+        "news2_duyarlilik": 0.76,
+        "alt_grup_fark": 5
+      },
+      {
+        "esik": 0.2,
+        "bildirim": 2.9,
+        "ppv": 0.15,
+        "duyarlilik": 0.78,
+        "news2_duyarlilik": 0.69,
+        "alt_grup_fark": 6
+      },
+      {
+        "esik": 0.25,
+        "bildirim": 2.1,
+        "ppv": 0.18,
+        "duyarlilik": 0.72,
+        "news2_duyarlilik": 0.63,
+        "alt_grup_fark": 7
+      },
+      {
+        "esik": 0.3,
+        "bildirim": 1.6,
+        "ppv": 0.2,
+        "duyarlilik": 0.66,
+        "news2_duyarlilik": 0.57,
+        "alt_grup_fark": 8
+      },
+      {
+        "esik": 0.35,
+        "bildirim": 1.2,
+        "ppv": 0.23,
+        "duyarlilik": 0.6,
+        "news2_duyarlilik": 0.51,
+        "alt_grup_fark": 9
+      },
+      {
+        "esik": 0.4,
+        "bildirim": 0.9,
+        "ppv": 0.26,
+        "duyarlilik": 0.54,
+        "news2_duyarlilik": 0.45,
+        "alt_grup_fark": 10
+      },
+      {
+        "esik": 0.45,
+        "bildirim": 0.75,
+        "ppv": 0.28,
+        "duyarlilik": 0.48,
+        "news2_duyarlilik": 0.4,
+        "alt_grup_fark": 11
+      },
+      {
+        "esik": 0.5,
+        "bildirim": 0.6,
+        "ppv": 0.31,
+        "duyarlilik": 0.43,
+        "news2_duyarlilik": 0.35,
+        "alt_grup_fark": 12
+      },
+      {
+        "esik": 0.55,
+        "bildirim": 0.5,
+        "ppv": 0.33,
+        "duyarlilik": 0.38,
+        "news2_duyarlilik": 0.31,
+        "alt_grup_fark": 13
+      },
+      {
+        "esik": 0.6,
+        "bildirim": 0.4,
+        "ppv": 0.36,
+        "duyarlilik": 0.33,
+        "news2_duyarlilik": 0.27,
+        "alt_grup_fark": 14
+      }
     ]
   }
 }

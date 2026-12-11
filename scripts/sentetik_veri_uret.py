@@ -298,6 +298,22 @@ izleme = {
         {"tarih": "2027-07-22", "surum": "v1.0", "degisiklik": "İlk eşik: %30 (alarm bütçesi 2/vardiya)", "onay": "Klinik Direktör, kurul 07/2027"},
         {"tarih": "2027-09-02", "surum": "v1.0", "degisiklik": "Bildirim tekrar süresi 2 sa → 4 sa", "onay": "Klinik Direktör, kurul 09/2027"},
     ],
+    # Eşik etki tablosu: model teknik sorumlusunun etki raporu için doğrulama
+    # kümesinde hesapladığı varsayılan değerler (Bölüm 5, "Teknik derinlik" çatışması).
+    # Elle seçilmiş sentetik değerlerdir. %30 satırı izleme panelindeki son hafta ve
+    # H1-DAH-03 alarm yüküyle tutarlıdır. Alt grup farkı = en düşük alt grup duyarlılığı
+    # ile genel duyarlılık arasındaki fark (puan); 18–44 yaş grubu genç ve yaş katkısı
+    # olmadığı için yüksek eşiklerde daha çok kaçırılır.
+    "esik_etki": [
+        {"esik": e, "bildirim": b, "ppv": p, "duyarlilik": d, "news2_duyarlilik": n, "alt_grup_fark": f}
+        for e, b, p, d, n, f in [
+            (0.15, 3.9, 0.12, 0.84, 0.76, 5), (0.20, 2.9, 0.15, 0.78, 0.69, 6),
+            (0.25, 2.1, 0.18, 0.72, 0.63, 7), (0.30, 1.6, 0.20, 0.66, 0.57, 8),
+            (0.35, 1.2, 0.23, 0.60, 0.51, 9), (0.40, 0.9, 0.26, 0.54, 0.45, 10),
+            (0.45, 0.75, 0.28, 0.48, 0.40, 11), (0.50, 0.6, 0.31, 0.43, 0.35, 12),
+            (0.55, 0.5, 0.33, 0.38, 0.31, 13), (0.60, 0.4, 0.36, 0.33, 0.27, 14),
+        ]
+    ],
 }
 
 veri = {

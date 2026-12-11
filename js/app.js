@@ -90,7 +90,7 @@
 
   // ---------- Üst çubuk ve bannerlar ----------
   const NAV = [
-    ["pano", "Servis panosu"], ["izleme", "İzleme"], ["itiraz", "Geri bildirim"],
+    ["pano", "Servis panosu"], ["izleme", "İzleme"], ["esik", "Eşik yönetimi"], ["itiraz", "Geri bildirim"],
     ["kayitlar", "Denetim kaydı"], ["model-karti", "Model kartı"], ["hasta-bilgi", "Hasta bilgisi"],
   ];
   function ustCubuk(rota) {
@@ -182,7 +182,7 @@
       const hedef = { hemsire: "pano", hekim: "pano", kalite: "izleme", hasta: "hasta-bilgi" }[rol];
       location.hash = "#/" + hedef;
     }));
-    $("#sifirla").addEventListener("click", () => { S.sifirla(); toast("Demo verisi sıfırlandı."); yonlendir(); });
+    $("#sifirla").addEventListener("click", () => { S.sifirla(); esikSecim = null; esikGerekce = ""; toast("Demo verisi sıfırlandı."); yonlendir(); });
   }
 
   // =====================================================================
@@ -671,7 +671,7 @@
         <div class="card">
           <h2>Alarm yükü: hemşire başına vardiyada bildirim</h2>
           ${Ch.yatayCubuk({ ogeler: I.alarm_yuku.map(a => ({ etiket: a.servis, deger: a.deger, ihlal: a.deger > 2 })), max: 3, esik: 2, esikEtiket: "bütçe 2", bicim: v => v.toFixed(1), etiketGenislik: 110 })}
-          <p class="small muted">H2-DAH-01 3 gündür bütçenin üstünde: eşik gözden geçirme önerisi model teknik sorumlusu ve hemşirelik hizmetleri müdürüne gitti; karar Klinik Direktör'de.</p>
+          <p class="small muted">H2-DAH-01 3 gündür bütçenin üstünde: eşik gözden geçirme önerisi model teknik sorumlusu ve hemşirelik hizmetleri müdürüne gitti; karar Klinik Direktör'de. <a href="#/esik">Etki raporunu hazırla →</a></p>
           ${Ch.tablo(["Servis", "Bildirim / hemşire / vardiya"], I.alarm_yuku.map(a => [a.servis, a.deger.toFixed(1)]))}
         </div>
         <div class="card">
@@ -736,6 +736,153 @@
         kapat(); toast("Normal moda dönüldü."); yonlendir();
       });
     }));
+  }
+
+  // =====================================================================
+  // EKRAN 9 — Eşik yönetimi ve etki raporu (RACI faaliyet 1)
+  // =====================================================================
+  const BUTCE = 2;            // Bölüm 1: hemşire başına vardiyada en fazla 2 bildirim
+  const HEMSIRE_SERVIS = 8;   // Bölüm 8 varsayımı: servis başına ortalama 8 hemşire
+  let esikSecim = null, esikGerekce = "";
+  const etkiBul = e => D.izleme.esik_etki.reduce((a, b) => Math.abs(b.esik - e) < Math.abs(a.esik - e) ? b : a);
+  function olcutler(r) {
+    const fark = Math.round((r.duyarlilik - r.news2_duyarlilik) * 100);
+    return [
+      { ad: "Alarm bütçesi: hemşire başına vardiyada ≤ 2 bildirim", ok: r.bildirim <= BUTCE, deger: r.bildirim.toFixed(1), kati: true, kaynak: "Bölüm 1 ve 5 · kurulun koyduğu kısıt" },
+      { ad: "PPV ≥ %20", ok: r.ppv >= 0.2 - 1e-9, deger: yuzde(r.ppv), kaynak: "Model kartı · kabul ölçütü" },
+      { ad: "Duyarlılık ≥ %60", ok: r.duyarlilik >= 0.6 - 1e-9, deger: yuzde(r.duyarlilik), kaynak: "Model kartı · kabul ölçütü" },
+      { ad: "Aynı alarm oranında NEWS2'den ≥ 5 puan yüksek duyarlılık", ok: fark >= 5, deger: `+${fark} puan`, kaynak: "Model kartı · kabul ölçütü" },
+      { ad: "Alt gruplar arası duyarlılık farkı ≤ 5 puan", ok: r.alt_grup_fark <= 5, deger: `${r.alt_grup_fark} puan`, kaynak: "Bölüm 7 · fırsat eşitliği" },
+    ];
+  }
+  const olcutRozet = c => c.ok ? '<span class="badge low">● sağlanıyor</span>' : `<span class="badge ${c.kati ? "high" : "mid"}">${c.kati ? "▲ kısıt aşılıyor" : "◆ sağlanmıyor"}</span>`;
+
+  function esikKarsilastirma(secim) {
+    const mevcut = M.ESIK_BILDIRIM;
+    const r0 = etkiBul(mevcut), r = etkiBul(secim);
+    const o0 = olcutler(r0), o = olcutler(r);
+    return `<div class="table-wrap"><table>
+        <thead><tr><th>Ölçüt</th><th>Şu an (${yuzde(mevcut)})</th><th>Önerilen (${yuzde(secim)})</th></tr></thead>
+        <tbody>${o.map((c, i) => `<tr><td class="small">${esc(c.ad)}<div class="muted">${esc(c.kaynak)}</div></td><td class="num small">${esc(o0[i].deger)}<br>${olcutRozet(o0[i])}</td><td class="num small">${esc(c.deger)}<br>${olcutRozet(c)}</td></tr>`).join("")}</tbody>
+      </table></div>
+      <p class="small" style="margin-top:.6rem">Servis başına vardiyada beklenen toplam bildirim: <strong class="num">${Math.round(r0.bildirim * HEMSIRE_SERVIS)} → ${Math.round(r.bildirim * HEMSIRE_SERVIS)}</strong> (servis başına 8 hemşire varsayımı).</p>
+      ${!o[0].ok ? `<div class="callout crit small">Bu eşik alarm bütçesini aşıyor. Bütçe kurulda pazarlıkla belirlenen bir kısıttır; Klinik Direktör eşiği bu kısıt içinde seçer, kısıtı tek başına değiştiremez (Bölüm 5, "Hassasiyet mi, alarm yükü mü?").</div>` : ""}`;
+  }
+
+  function esikEkrani() {
+    const st = S.get();
+    const mevcut = M.ESIK_BILDIRIM;
+    if (esikSecim == null) esikSecim = mevcut;
+    const T = D.izleme.esik_etki;
+    const talep = st.esikTalebi;
+    const hepsiniSaglayan = T.filter(x => olcutler(x).every(c => c.ok));
+    const etiketler = T.map(x => yuzde(x.esik));
+
+    let kdKart = "";
+    if (talep) {
+      const o = olcutler(etkiBul(talep.yeni));
+      const butceIhlal = !o[0].ok;
+      const digerIhlal = o.slice(1).filter(c => !c.ok);
+      kdKart = `<div class="card">
+        <h2>2 · Klinik Direktör: onay</h2>
+        <p class="small muted">Etki raporu <strong>${esc(talep.id)}</strong> · ${tarihSaat(talep.zaman)} · hazırlayan: model teknik sorumlusu</p>
+        <p><strong class="num">${yuzde(talep.eski)} → ${yuzde(talep.yeni)}</strong></p>
+        <p class="small"><strong>Gerekçe:</strong> ${esc(talep.gerekce)}</p>
+        <ul class="small" style="padding-left:1.1rem">${o.map(c => `<li>${esc(c.ad)}: <strong>${esc(c.deger)}</strong> ${olcutRozet(c)}</li>`).join("")}</ul>
+        ${butceIhlal ? `<div class="callout crit small">Bu öneri onaylanamaz: alarm bütçesini aşıyor. Önce kurulun bütçeyi değiştirmesi gerekir.</div>` : `
+          ${digerIhlal.length ? `<div class="callout warn small">${digerIhlal.length} kabul ölçütü bu eşikte sağlanmıyor. Onaylanırsa bu durum onay kaydına yazılır ve kurulun bir sonraki toplantısına taşınır.</div>` : ""}
+          <label class="small" style="display:block;margin-top:.6rem"><input type="checkbox" id="kd-okudu"> Etki raporunu okudum; beklenen bildirim, PPV, duyarlılık ve alt grup etkilerini kabul ediyorum.</label>
+          <label class="field" for="kd-ref">Onay referansı</label><input type="text" id="kd-ref" placeholder="ör. KD onayı, kurul 10/2027">`}
+        <div class="err" id="kd-esik-hata"></div>
+        <div class="row" style="justify-content:flex-end;margin-top:.6rem">
+          <button class="btn" id="esik-reddet">Reddet</button>
+          <button class="btn primary" id="esik-onayla" ${butceIhlal ? "disabled" : ""}>Onayla ve yürürlüğe al</button>
+        </div>
+      </div>`;
+    }
+
+    return `
+      <div class="page-head"><div><h1>Eşik yönetimi ve etki raporu</h1>
+        <p class="muted">RACI faaliyet 1 · model teknik sorumlusu hazırlar (R) · Klinik Direktör onaylar (A). Etki raporu olmadan onay verilemez (Bölüm 5).</p></div>
+        <div class="card" style="padding:.6rem .9rem"><div class="small muted">Yürürlükteki bildirim eşiği</div><div><strong class="num" style="font-size:1.3rem">${yuzde(mevcut)}</strong></div></div>
+      </div>
+      <div class="callout info small" style="margin-bottom:1rem">Prototipte iki adım aynı ekranda gösterilir. Gerçekte etki raporunu model teknik sorumlusu, onayı Klinik Direktör kendi oturumunda verir (görev ayrılığı). Değerler doğrulama kümesinden hesaplanmış varsayılan sentetik değerlerdir.</div>
+      <div class="split">
+        <div class="stack">
+          <div class="card">
+            <h2>1 · Teknik sorumlu: eşiği dene</h2>
+            <label class="field" for="esik-kaydir">Önerilen eşik: <span id="esik-deger" class="num">${yuzde(esikSecim)}</span></label>
+            <input type="range" id="esik-kaydir" min="0.15" max="0.60" step="0.05" value="${esikSecim}" style="width:100%" ${talep ? "disabled" : ""}>
+            <div class="row small muted" style="justify-content:space-between"><span>%15 · daha çok uyarı</span><span>%60 · daha az uyarı</span></div>
+            <div id="esik-karsilastirma" style="margin-top:.6rem">${esikKarsilastirma(esikSecim)}</div>
+            <label class="field" for="esik-gerekce">Değişiklik gerekçesi</label>
+            <textarea id="esik-gerekce" placeholder="ör. H2-DAH-01'de alarm yükü 3 gündür bütçenin üstünde" ${talep ? "disabled" : ""}>${esc(esikGerekce)}</textarea>
+            <div class="err" id="esik-hata"></div>
+            <div class="row" style="margin-top:.6rem"><button class="btn primary" id="esik-gonder" ${talep ? "disabled" : ""}>Etki raporunu oluştur, onaya gönder</button>${talep ? '<span class="small muted">Onay bekleyen bir öneri var.</span>' : ""}</div>
+          </div>
+          ${kdKart}
+        </div>
+        <div class="stack">
+          <div class="card">
+            <h2>Eşik bir ödünleşimdir</h2>
+            <p class="small muted">Eşik düştükçe daha çok kötüleşme yakalanır, ama hemşireye giden bildirim artar ve her bildirimin isabeti (PPV) düşer.</p>
+            <h3>Hemşire başına vardiyada bildirim</h3>
+            ${Ch.cizgi({ etiketler, seriler: [{ ad: "Bildirim", degerler: T.map(x => x.bildirim), renk: Ch.C.s2 }], yMax: 4, yBicim: v => v.toFixed(1), referanslar: [{ y: BUTCE, etiket: "alarm bütçesi 2" }], yukseklik: 180 })}
+            <h3>Duyarlılık ve PPV</h3>
+            <div class="legend"><span><i style="background:${Ch.C.s1}"></i>Nöbetçi duyarlılık</span><span><i style="background:#8fb8ea"></i>NEWS2 duyarlılık, aynı alarm oranında (kesikli)</span><span><i style="background:${Ch.C.s2}"></i>PPV</span></div>
+            ${Ch.cizgi({ etiketler, seriler: [
+              { ad: "Nöbetçi duyarlılık", degerler: T.map(x => x.duyarlilik), renk: Ch.C.s1 },
+              { ad: "NEWS2 duyarlılık", degerler: T.map(x => x.news2_duyarlilik), renk: "#8fb8ea", kesikli: true },
+              { ad: "PPV", degerler: T.map(x => x.ppv), renk: Ch.C.s2 },
+            ], yMax: 1, referanslar: [{ y: 0.2, etiket: "PPV hedefi %20" }, { y: 0.6, etiket: "duyarlılık hedefi %60" }], yukseklik: 200 })}
+            ${hepsiniSaglayan.length ? "" : `<div class="callout warn small"><strong>Hiçbir eşik beş ölçütü birlikte sağlamıyor.</strong> Alt grup farkını 5 puana indiren tek eşik (%15) alarm bütçesini neredeyse iki katına çıkarıyor. Bu bir eşik sorunu değil: 18–44 yaş grubundaki düşük duyarlılık kalibrasyon ve veriyle çözülmeli (olay S2-0418). Eşiği oynatmak adillik sorununu gizler, çözmez.</div>`}
+            ${Ch.tablo(["Eşik", "Bildirim / hemşire / vardiya", "PPV", "Duyarlılık", "NEWS2 duyarlılık", "Alt grup farkı"], T.map(x => [yuzde(x.esik), x.bildirim.toFixed(1), yuzde(x.ppv), yuzde(x.duyarlilik), yuzde(x.news2_duyarlilik), x.alt_grup_fark + " puan"]))}
+          </div>
+        </div>
+      </div>`;
+  }
+  function esikBagla() {
+    const k = $("#esik-kaydir");
+    if (k) k.addEventListener("input", () => {
+      esikSecim = Math.round(parseFloat(k.value) * 100) / 100;
+      $("#esik-deger").textContent = yuzde(esikSecim);
+      $("#esik-karsilastirma").innerHTML = esikKarsilastirma(esikSecim);
+    });
+    const g = $("#esik-gerekce");
+    if (g) g.addEventListener("input", () => { esikGerekce = g.value; });
+    const gonder = $("#esik-gonder");
+    if (gonder) gonder.addEventListener("click", () => {
+      const mevcut = M.ESIK_BILDIRIM;
+      if (Math.abs(esikSecim - mevcut) < 1e-9) { $("#esik-hata").textContent = "Önerilen eşik yürürlüktekiyle aynı."; return; }
+      if (esikGerekce.trim().length < 15) { $("#esik-hata").textContent = "Gerekçe en az 15 karakter olmalı."; return; }
+      const id = "ESK-" + (101 + S.get().kayitlar.filter(x => x.tur === "Eşik değişikliği önerildi").length);
+      S.set({ esikTalebi: { id, eski: mevcut, yeni: esikSecim, gerekce: esikGerekce.trim(), zaman: SIM } });
+      S.logla("Eşik değişikliği önerildi", `${id}: ${yuzde(mevcut)} → ${yuzde(esikSecim)} · etki raporu Klinik Direktör onayına gönderildi`);
+      toast(`Etki raporu ${id} oluşturuldu ve onaya gönderildi.`);
+      yonlendir();
+    });
+    const red = $("#esik-reddet");
+    if (red) red.addEventListener("click", () => {
+      const t = S.get().esikTalebi;
+      S.set({ esikTalebi: null });
+      S.logla("Eşik önerisi reddedildi", `${t.id}: ${yuzde(t.eski)} → ${yuzde(t.yeni)} · Klinik Direktör`);
+      toast(`${t.id} reddedildi; eşik değişmedi.`);
+      esikSecim = null; yonlendir();
+    });
+    const onay = $("#esik-onayla");
+    if (onay) onay.addEventListener("click", () => {
+      const st = S.get(), t = st.esikTalebi;
+      const ref = ($("#kd-ref") || {}).value || "";
+      if (!$("#kd-okudu") || !$("#kd-okudu").checked || ref.trim().length < 5) { $("#kd-esik-hata").textContent = "Etki raporunu okuduğunuzu işaretleyin ve onay referansını yazın."; return; }
+      const eksikOlcut = olcutler(etkiBul(t.yeni)).filter(c => !c.ok).map(c => c.ad);
+      S.set({
+        esik: t.yeni, esikTalebi: null,
+        esikGecmisi: st.esikGecmisi.concat([{ tarih: SIM.slice(0, 10), surum: "v1.0", degisiklik: `Bildirim eşiği ${yuzde(t.eski)} → ${yuzde(t.yeni)} (etki raporu ${t.id})${eksikOlcut.length ? " · sağlanmayan ölçüt: " + eksikOlcut.join("; ") : ""}`, onay: "Klinik Direktör · " + ref.trim() }]),
+      });
+      S.logla("Eşik değiştirildi", `${t.id}: ${yuzde(t.eski)} → ${yuzde(t.yeni)} · KD onayı: ${ref.trim()}`);
+      toast(`Yeni eşik ${yuzde(t.yeni)} yürürlükte. Pano ve bildirimler bu eşiği kullanıyor.`);
+      esikSecim = null; esikGerekce = ""; yonlendir();
+    });
   }
 
   // =====================================================================
@@ -821,7 +968,7 @@
           </div>
           <div class="card"><h2>Eşik ve sürüm geçmişi</h2>
             <div class="table-wrap"><table><thead><tr><th>Tarih</th><th>Sürüm</th><th>Değişiklik</th><th>Onay</th></tr></thead><tbody>
-            ${D.izleme.esik_gecmisi.map(e => `<tr><td class="num">${esc(e.tarih)}</td><td>${esc(e.surum)}</td><td class="small">${esc(e.degisiklik)}</td><td class="small">${esc(e.onay)}</td></tr>`).join("")}
+            ${D.izleme.esik_gecmisi.concat(S.get().esikGecmisi).map(e => `<tr><td class="num">${esc(e.tarih)}</td><td>${esc(e.surum)}</td><td class="small">${esc(e.degisiklik)}</td><td class="small">${esc(e.onay)}</td></tr>`).join("")}
             </tbody></table></div>
           </div>
           <div class="card"><h2>Prototip notu</h2><p class="small">Bu prototipteki skor, eğitilmiş bir model değil; <kbd>js/model.js</kbd> dosyasında açıkça yazılmış puan kurallarıdır. Tüm hasta verileri <kbd>scripts/sentetik_veri_uret.py</kbd> ile üretilmiştir.</p></div>
@@ -899,7 +1046,7 @@
     }
     const ekranlar = {
       pano: [pano, panoBagla], hasta: [hastaEkrani, hastaBagla], bildirim: [bildirim, bildirimBagla],
-      itiraz: [itiraz, itirazBagla], izleme: [izleme, izlemeBagla], "hasta-bilgi": [hastaBilgi, hastaBilgiBagla],
+      itiraz: [itiraz, itirazBagla], izleme: [izleme, izlemeBagla], esik: [esikEkrani, esikBagla], "hasta-bilgi": [hastaBilgi, hastaBilgiBagla],
       "model-karti": [modelKarti, null], kayitlar: [kayitlar, kayitlarBagla],
     };
     const e = ekranlar[rota];

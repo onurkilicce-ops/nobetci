@@ -9,6 +9,9 @@
 
   const varsayilan = () => ({
     rol: null,
+    esik: window.NobetciModel.VARSAYILAN_ESIK, // onaylı bildirim eşiği (Eşik yönetimi ekranı)
+    esikTalebi: null,           // KD onayı bekleyen eşik değişikliği ve etki raporu
+    esikGecmisi: [],            // bu tarayıcıda onaylanan eşik değişiklikleri
     guvenliMod: false,
     guvenliModNedeni: null,
     ydBildirimiGoruldu: {},     // rol -> true (YZ bildirimi modalı)
@@ -29,10 +32,12 @@
 
   let durum;
   try {
-    durum = JSON.parse(localStorage.getItem(ANAHTAR)) || varsayilan();
+    // Eski sürümden kalan kayıtlı durumda yeni alanlar yoksa varsayılanla tamamlanır.
+    durum = Object.assign(varsayilan(), JSON.parse(localStorage.getItem(ANAHTAR)) || {});
   } catch (e) {
     durum = varsayilan();
   }
+  window.NobetciModel.esikAyarla(durum.esik);
 
   function kaydet() {
     try { localStorage.setItem(ANAHTAR, JSON.stringify(durum)); } catch (e) { /* bellekte devam */ }
@@ -55,14 +60,18 @@
   const ROLLER = {
     hemsire: { ad: "Hemşire", kim: "Hemşire D. Arı · H1-DAH-03 · gündüz vardiyası", rotalar: ["pano", "hasta", "bildirim", "itiraz", "model-karti", "hasta-bilgi"] },
     hekim: { ad: "Hekim", kim: "Dr. B. Uslu · Dahiliye nöbetçi hekimi", rotalar: ["pano", "hasta", "itiraz", "model-karti", "hasta-bilgi"] },
-    kalite: { ad: "Kalite yöneticisi", kim: "Klinik kalite ve Yapay Zeka Kurulu üyesi", rotalar: ["izleme", "itiraz", "kayitlar", "model-karti", "hasta-bilgi"] },
+    kalite: { ad: "Kalite yöneticisi", kim: "Klinik kalite ve Yapay Zeka Kurulu üyesi", rotalar: ["izleme", "esik", "itiraz", "kayitlar", "model-karti", "hasta-bilgi"] },
     hasta: { ad: "Hasta / yakını", kim: "Bilgilendirme ekranı (giriş gerektirmez)", rotalar: ["hasta-bilgi"] },
   };
 
   window.Store = {
     get: () => durum,
-    set(patch) { Object.assign(durum, patch); kaydet(); },
+    set(patch) {
+      Object.assign(durum, patch);
+      if ("esik" in patch) window.NobetciModel.esikAyarla(durum.esik);
+      kaydet();
+    },
     logla, kaydet, ROLLER,
-    sifirla() { durum = varsayilan(); kaydet(); },
+    sifirla() { durum = varsayilan(); window.NobetciModel.esikAyarla(durum.esik); kaydet(); },
   };
 })();

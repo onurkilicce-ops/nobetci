@@ -15,8 +15,11 @@
  */
 (function () {
   const TABAN = -4.2;            // tüm katkılar 0 iken risk ≈ %1,5
-  const ESIK_BILDIRIM = 0.30;    // Bölüm 1: alarm bütçesine göre seçilen eşik
-  const ESIK_IZLE = 0.15;
+  // Bölüm 1: alarm bütçesine göre seçilen eşik. Değiştirilebilir, ama yalnızca etki
+  // raporu ve Klinik Direktör onayıyla (RACI faaliyet 1; app.js "Eşik yönetimi").
+  let esikBildirim = 0.30;
+  // "İzle" bandının alt sınırı; eşik çok düşürülürse bandın boşalmaması için eşiğin yarısına iner.
+  const esikIzle = () => Math.min(0.15, esikBildirim / 2);
   const BAYAT_SAAT = 6;          // Bölüm 3: 6 saatten eski vital -> skor yok
   const MODEL_SURUM = "v1.0 (prototip, kural tabanlı)";
 
@@ -176,7 +179,7 @@
       .reduce((a, e) => a + Math.max(...OLASI_ARALIKLAR[e.alan].map(([, d]) => sekil[e.alan](d))), 0);
     sonuc.bant = [sig(logit - yari), Math.max(sig(logit + yari), sig(logit + enKotu))];
     sonuc.belirsizlik = sonuc.eksik.length >= 2 ? "yüksek" : sonuc.eksik.length === 1 ? "orta" : "düşük";
-    sonuc.seviye = sonuc.risk >= ESIK_BILDIRIM ? "yuksek" : sonuc.risk >= ESIK_IZLE ? "orta" : "dusuk";
+    sonuc.seviye = sonuc.risk >= esikBildirim ? "yuksek" : sonuc.risk >= esikIzle() ? "orta" : "dusuk";
     sonuc.katkilar.sort((a, b) => b.katki - a.katki);
     sonuc.durum = "skor";
     return sonuc;
@@ -213,5 +216,14 @@
     });
   }
 
-  window.NobetciModel = { skorla, gecmis, news2, eksikEtkisi, ETIKET, ESIK_BILDIRIM, ESIK_IZLE, BAYAT_SAAT, MODEL_SURUM, TABAN, sekil };
+  function esikAyarla(v) {
+    if (typeof v === "number" && v > 0 && v < 1) esikBildirim = v;
+  }
+
+  window.NobetciModel = {
+    skorla, gecmis, news2, eksikEtkisi, esikAyarla, ETIKET, BAYAT_SAAT, MODEL_SURUM, TABAN, sekil,
+    VARSAYILAN_ESIK: 0.30,
+    get ESIK_BILDIRIM() { return esikBildirim; },
+    get ESIK_IZLE() { return esikIzle(); },
+  };
 })();
