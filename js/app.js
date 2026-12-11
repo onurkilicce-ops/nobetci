@@ -190,8 +190,9 @@
           <li><strong>Hemşire</strong> olarak girin, YZ bildirimini okuyun → servis panosunda Yatak 3 en üstte.</li>
           <li>Yatak 3'ü açın → "Neden bu sonuç?" panelini, verinin tazeliğini ve gece toplu giriş uyarısını gösterin.</li>
           <li>Mobil bildirim görünümüne geçin → kilit ekranında yalnızca baş harfler; yanıtı gerekçeyle kaydedin.</li>
-          <li>Panoda Yatak 12 (bayat veri), Yatak 5 (kapsam dışı) ve Yatak 16 (imkânsız değer) satırlarını gösterin.</li>
-          <li><strong>Kalite yöneticisi</strong> olarak girin → adillik ihlali, laktat kayması ve güvenli moda geçiş.</li>
+          <li>Panoda Yatak 12 (bayat veri), Yatak 17 (eksik vital), Yatak 5 (kapsam dışı) ve Yatak 16 (imkânsız değer) satırlarını gösterin.</li>
+          <li>Panodaki "H1-DAH-04 · Yatak 22" düğmesiyle başka servisin hastasını açmayı deneyin → ABAC reddi ve gerekçeli acil erişim.</li>
+          <li><strong>Kalite yöneticisi</strong> olarak girin → adillik ihlali, laktat kayması, veri akışı kesintisi ve güvenli mod; <em>Eşik yönetimi</em>nde etki raporu ve Klinik Direktör onayı.</li>
           <li><strong>Hasta / yakını</strong> ekranında aydınlatma ve başvuru akışını gösterin.</li>
         </ol>
         <div class="row" style="margin-top:.6rem"><button class="btn" id="sifirla">Demo verisini sıfırla</button></div>
