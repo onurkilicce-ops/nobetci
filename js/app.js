@@ -46,6 +46,9 @@
   function siraAnahtari({ s }) {
     if (s.durum === "skor" && s.seviye === "yuksek") return 0 + (1 - s.risk);
     if (s.durum === "bayat") return 1.5;
+    // Eksik vital normal vital değildir: ölçümü tamamlanmamış hasta, düşük riskli
+    // hastaların arasında kaybolmaz; "ölçüm gerekiyor" satırlarının hemen altında durur.
+    if (s.durum === "skor" && s.eksikVital.length) return 1.6 + (1 - s.risk) / 10;
     if (s.durum === "skor" && s.seviye === "orta") return 2 + (1 - s.risk);
     if (s.durum === "skor") return 3 + (1 - s.risk);
     if (s.durum === "palyatif") return 5;
@@ -61,6 +64,8 @@
     switch (s.durum) {
       case "skor":
         if (s.seviye === "yuksek") return `<span class="badge high"><span class="ico">▲</span>Yüksek${yanit ? " · yanıtlandı" : " · bildirim gönderildi"}</span>`;
+        if (s.eksikVital.some(e => e.neden === "geçersiz değer")) return `<span class="badge neutral"><span class="ico">⚠</span>Vital değeri kontrol edin</span>`;
+        if (s.eksikVital.length) return `<span class="badge neutral"><span class="ico">◌</span>Eksik vital · ölçümü tamamlayın</span>`;
         if (s.seviye === "orta") return `<span class="badge mid"><span class="ico">◆</span>İzle</span>`;
         return `<span class="badge low"><span class="ico">●</span>Düşük</span>`;
       case "bayat": return `<span class="badge neutral"><span class="ico">⏱</span>Ölçüm gerekiyor</span>`;
@@ -209,6 +214,8 @@
       const gecmis = M.gecmis(h, SIM).map(g => g.risk).filter(v => v != null);
       const tazelikUyari = s.girisGecikmesiDk > 240 ? `<div class="small" style="color:var(--warning)">⚠ toplu giriş: ${sure(s.girisGecikmesiDk)} gecikme</div>` : "";
       const sorun = s.sorunlar && s.sorunlar.length ? `<div class="small" style="color:var(--critical)">⚠ ${s.sorunlar.length} veri sorunu</div>` : "";
+      const girilmeyen = (s.eksikVital || []).filter(e => e.neden === "girilmedi");
+      const eksikNot = girilmeyen.length ? `<div class="small" style="color:var(--warning)">◌ girilmedi: ${esc(girilmeyen.map(e => M.ETIKET[e.alan]).join(", "))}</div>` : "";
       const n2 = s.news2 ? `<strong class="num">${s.news2.toplam}</strong>${s.news2.eksikParametre ? '<span class="small muted"> (eksik)</span>' : ""}${s.durum === "bayat" ? '<span class="small muted"> (eski)</span>' : ""}${s.news2.toplam >= 5 && s.durum !== "palyatif" ? `<div class="small" style="color:var(--warning)">≥ 5: protokol gereği değerlendirme</div>` : ""}` : "—";
       return `<tr class="clickable ${sinif}" data-hasta="${h.id}" tabindex="0">
         <td><strong>${h.yatak}</strong></td>
@@ -216,7 +223,7 @@
         <td>${riskHucre}</td>
         <td>${n2}</td>
         <td>${!st.guvenliMod && s.durum === "skor" ? Ch.kivilcim(gecmis, M.ESIK_BILDIRIM) : ""}</td>
-        <td><div class="num">${s.tazelikDk != null ? sure(s.tazelikDk) + " önce" : "—"}</div>${tazelikUyari}${sorun}</td>
+        <td><div class="num">${s.tazelikDk != null ? sure(s.tazelikDk) + " önce" : "—"}</div>${tazelikUyari}${eksikNot}${sorun}</td>
         <td>${seviyeRozeti(s, yanit)}</td>
       </tr>`;
     }).join("");
@@ -318,7 +325,7 @@
       <div class="row" style="justify-content:space-between"><h2>NEWS2</h2><span class="badge neutral">kural tabanlı · doğrulanmış skor</span></div>
       <div class="row" style="align-items:baseline;gap:.6rem"><span class="bignum">${n2.toplam}</span>
         <span class="muted small">${n2.klinikYanit === "acil" ? "≥ 7: acil klinik yanıt" : n2.klinikYanit === "acil-değerlendirme" ? "5–6 ya da tekli 3: acil değerlendirme" : n2.klinikYanit === "düşük" ? "1–4: düşük" : "0: rutin izlem"}</span></div>
-      ${n2.eksikParametre ? '<p class="small" style="color:var(--critical)">Geçersiz parametre NEWS2\'ye 0 puan olarak alındı; skor eksik.</p>' : ""}
+      ${n2.eksikParametre ? `<p class="small" style="color:var(--critical)">Eksik ya da geçersiz parametre (${esc(n2.eksikler.map(k => M.ETIKET[k]).join(", "))}) NEWS2'ye 0 puan olarak alındı; NEWS2 olduğundan düşük görünebilir.</p>` : ""}
       <p class="small muted">Nöbetçi NEWS2'nin yerine değil, yanında çalışır. Güvenli modda yalnızca NEWS2 gösterilir.</p></div>` : "";
 
     // Neden bu sonuç?
@@ -350,7 +357,8 @@
       const v = s.sonVital;
       [["Solunum", v.rr, "/dk"], ["SpO₂", v.spo2, "%"], ["Oksijen", v.o2 ? "Var" : "Yok", ""], ["Sistolik KB", v.sbp, "mmHg"], ["Nabız", v.hr, "/dk"], ["Ateş", v.ates, "°C"], ["AVPU", v.avpu, ""]].forEach(([ad, deger, birim]) => {
         const sorunlu = s.sorunlar.find(x => ({ Solunum: "rr", "SpO₂": "spo2", "Sistolik KB": "sbp", Nabız: "hr", Ateş: "ates" })[ad] === x.alan);
-        kaynakSatirlari.push(`<tr><td>${ad}</td><td class="num">${esc(deger)} ${birim}${sorunlu ? ' <span class="badge high">skora alınmadı</span>' : ""}</td><td>Hemşire bilgi sistemi</td><td class="num">${saat(v.olcum)}</td><td class="num">${saat(v.giris)}</td><td class="num">${sure(s.girisGecikmesiDk)}${s.girisGecikmesiDk > 240 ? " ⚠" : ""}</td></tr>`);
+        const degerHucre = deger == null ? '<span class="badge mid">◌ girilmedi</span>' : `${esc(deger)} ${birim}${sorunlu ? ' <span class="badge high">skora alınmadı</span>' : ""}`;
+        kaynakSatirlari.push(`<tr><td>${ad}</td><td class="num">${degerHucre}</td><td>Hemşire bilgi sistemi</td><td class="num">${saat(v.olcum)}</td><td class="num">${saat(v.giris)}</td><td class="num">${sure(s.girisGecikmesiDk)}${s.girisGecikmesiDk > 240 ? " ⚠" : ""}</td></tr>`);
       });
     }
     h.labs.forEach(l => {
@@ -363,6 +371,19 @@
       <div class="table-wrap"><table><thead><tr><th>Bulgu</th><th>Değer</th><th>Kaynak</th><th>Ölçüm</th><th>Giriş</th><th>Gecikme / yaş</th></tr></thead><tbody>${kaynakSatirlari.join("")}</tbody></table></div>
       <p class="small muted" style="margin-top:.5rem">Kullanılmayan kaynaklar: hemşire serbest metin notları, yoğun bakım monitör verisi, sigorta türü, ölçüm sıklığı (Bölüm 2 ve 7).</p>
     </div>`;
+
+    // Eksik vitalin olası etkisi (toplamsal model sayesinde kesin hesap)
+    const etkiler = !st.guvenliMod ? M.eksikEtkisi(s) : [];
+    const eksikKart = etkiler.length ? `<div class="card">
+      <h2>Eksik değer normal değer değildir</h2>
+      <p class="small">Aşağıdaki ${etkiler.length > 1 ? "değerler" : "değer"} skora girmedi. Ekrandaki tahmin yalnızca ölçülen değerlerden hesaplanır; eksik değerin olası en kötü katkısı belirsizlik aralığının üst sınırına eklenir ve hasta panoda öne alınır. Değer ölçülünce risk şu aralıklardan birine düşer:</p>
+      ${etkiler.map(e => `<h3>${esc(e.etiket)} <span class="badge ${e.neden === "girilmedi" ? "mid" : "high"}">${esc(e.neden)}</span></h3>
+        <div class="table-wrap"><table><thead><tr><th>Ölçülürse</th><th>Risk</th><th>Sonuç</th></tr></thead><tbody>
+        ${e.senaryolar.map(x => `<tr><td>${esc(x.aralik)}</td><td class="num">${yuzde(x.risk)}</td><td class="small">${x.risk >= M.ESIK_BILDIRIM ? '<span class="badge high">▲ bildirim eşiği aşılır</span>' : x.risk >= M.ESIK_IZLE ? '<span class="badge mid">◆ izle</span>' : '<span class="badge low">● düşük</span>'}</td></tr>`).join("")}
+        </tbody></table></div>`).join("")}
+      ${etkiler.some(e => e.senaryolar.some(x => x.risk >= M.ESIK_BILDIRIM)) ? `<div class="callout warn small" style="margin-top:.6rem"><strong>Ölçüm yapın:</strong> eksik değer olası en kötü aralıktaysa risk bildirim eşiğini aşıyor. Ekrandaki düşük skor bu yüzden güvence değildir.</div>` : ""}
+      <p class="small muted" style="margin-top:.4rem">Bu tablo bir tahmin değil, toplamsal modelin aritmetiğidir: diğer bulgular sabitken yalnızca eksik değerin katkısı değişir.</p>
+    </div>` : "";
 
     // Eğilim grafiği
     const egilim = s.durum === "skor" && !st.guvenliMod ? `<div class="card">
@@ -392,7 +413,7 @@
       </div></div>
       <div class="split">
         <div class="stack">${riskKart}${news2Kart}${eylemler}</div>
-        <div class="stack">${neden}${egilim}${kaynakKart}</div>
+        <div class="stack">${eksikKart}${neden}${egilim}${kaynakKart}</div>
       </div>`;
   }
   function hastaBagla(id) {

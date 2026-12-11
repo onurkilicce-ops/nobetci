@@ -1272,6 +1272,110 @@
         }
       ],
       "senaryo": "İmkânsız değer: nabız 300 /dk, kontrol uyarısı"
+    },
+    {
+      "id": "P17",
+      "takma_id": "hst_155c671cff",
+      "yatak": 17,
+      "ad": "Kerem",
+      "soyad": "Yılmaz",
+      "yas": 68,
+      "cinsiyet": "E",
+      "uyruk": "TC",
+      "gebe": false,
+      "palyatif": false,
+      "yatis_nedeni": "Kronik böbrek hastalığı, sıvı yüklenmesi",
+      "yatis": "2027-10-12T09:10",
+      "hemsire": "HMS-02",
+      "vitals": [
+        {
+          "olcum": "2027-10-13T14:10",
+          "giris": "2027-10-13T14:25",
+          "rr": 18,
+          "spo2": 96,
+          "o2": false,
+          "sbp": 142,
+          "hr": 84,
+          "ates": 36.9,
+          "avpu": "A",
+          "giren": "hemşire"
+        },
+        {
+          "olcum": "2027-10-13T20:10",
+          "giris": "2027-10-13T20:23",
+          "rr": 19,
+          "spo2": 95,
+          "o2": false,
+          "sbp": 136,
+          "hr": 90,
+          "ates": 37.0,
+          "avpu": "A",
+          "giren": "hemşire"
+        },
+        {
+          "olcum": "2027-10-14T02:10",
+          "giris": "2027-10-14T02:23",
+          "rr": 22,
+          "spo2": 94,
+          "o2": true,
+          "sbp": 128,
+          "hr": 96,
+          "ates": 37.2,
+          "avpu": "A",
+          "giren": "hemşire"
+        },
+        {
+          "olcum": "2027-10-14T07:10",
+          "giris": "2027-10-14T07:13",
+          "rr": null,
+          "spo2": 93,
+          "o2": true,
+          "sbp": 122,
+          "hr": 102,
+          "ates": 37.3,
+          "avpu": "A",
+          "giren": "hemşire"
+        }
+      ],
+      "labs": [
+        {
+          "test": "kreatinin",
+          "ad": "Kreatinin",
+          "loinc": "2160-0",
+          "ham_deger": 3.1,
+          "ham_birim": "mg/dL",
+          "olcum": "2027-10-14T04:10",
+          "kaynak": "H1-LIS",
+          "deger": 274.0,
+          "birim": "µmol/L",
+          "durum": "dönüştürüldü"
+        },
+        {
+          "test": "lokosit",
+          "ad": "Lökosit",
+          "loinc": "6690-2",
+          "ham_deger": 9.8,
+          "ham_birim": "10³/µL",
+          "olcum": "2027-10-14T04:10",
+          "kaynak": "H1-LIS",
+          "deger": 9.8,
+          "birim": "10³/µL",
+          "durum": "kabul"
+        },
+        {
+          "test": "potasyum",
+          "ad": "Potasyum",
+          "loinc": "2823-3",
+          "ham_deger": 5.6,
+          "ham_birim": "mmol/L",
+          "olcum": "2027-10-14T04:10",
+          "kaynak": "H1-LIS",
+          "deger": 5.6,
+          "birim": "mmol/L",
+          "durum": "kabul"
+        }
+      ],
+      "senaryo": "Eksik vital: son ölçümde solunum sayısı girilmemiş"
     }
   ],
   "izleme": {

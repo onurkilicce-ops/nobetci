@@ -220,6 +220,21 @@ for yatak, cinsiyet in zip([1, 4, 8, 10, 13], ["K", "K", "K", "E", "K"]):
                            "Hipertansif atak sonrası izlem", "Gastrointestinal kanama sonrası izlem"])
     hastalar.append(hasta(yatak, yas, cinsiyet, neden, vitals, labs))
 
+# --- Sonradan eklenen senaryo hastaları ------------------------------------------
+# Rastgele sayı üreticisinin sırası bozulmasın diye bu hastalar dolgu hastalardan
+# SONRA eklenir; böylece yukarıdaki hastaların verisi önceki sürümle birebir aynı kalır.
+
+# Yatak 17: son ölçümde solunum sayısı girilmemiş -> "eksik vital normal vital değildir"
+# (Bölüm 3, tamlık; metrik 5). Önceki ölçümlerde solunum sayısı yükseliyor; eksik değer
+# normal sayılsaydı risk olduğundan düşük görünürdü.
+hastalar.append(hasta(17, 68, "E", "Kronik böbrek hastalığı, sıvı yüklenmesi", [
+    vital(19, 18, 96, False, 142, 84, 36.9),
+    vital(13, 19, 95, False, 136, 90, 37.0),
+    vital(7, 22, 94, True, 128, 96, 37.2),
+    vital(2, None, 93, True, 122, 102, 37.3),
+], [lab("kreatinin", 3.1, "mg/dL", 5), lab("lokosit", 9.8, "10³/µL", 5), lab("potasyum", 5.6, "mmol/L", 5)],
+    senaryo="Eksik vital: son ölçümde solunum sayısı girilmemiş", ad=("Kerem", "Yılmaz")))
+
 hastalar.sort(key=lambda h: h["yatak"])
 
 # --- İzleme paneli verileri ----------------------------------------------------
