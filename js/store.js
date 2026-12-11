@@ -14,6 +14,8 @@
     esikTalebi: null,           // KD onayı bekleyen eşik değişikliği ve etki raporu
     esikGecmisi: [],            // bu tarayıcıda onaylanan eşik değişiklikleri
     acilErisim: {},             // hastaId -> acil erişim (break-glass) kaydı
+    kesinti: null,              // demo: { kaynak, dk } — veri akışı kesintisi (sessiz hata)
+    ekOlaylar: [],              // bu tarayıcıda açılan olaylar (ör. otomatik S1)
     guvenliMod: false,
     guvenliModNedeni: null,
     ydBildirimiGoruldu: {},     // rol -> true (YZ bildirimi modalı)

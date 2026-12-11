@@ -133,6 +133,7 @@
 
     let ban = "";
     if (st.guvenliMod && st.rol && st.rol !== "hasta") ban += `<div class="banner safe" role="status">⚠ Güvenli mod: Model devre dışı — yalnızca NEWS2 gösteriliyor. Bildirimler NEWS2 ≥ 7 kuralıyla gönderilir. Neden: ${esc(st.guvenliModNedeni || "—")}</div>`;
+    if (st.kesinti && st.rol && st.rol !== "hasta") ban += `<div class="banner flow" role="alert">⚠ Veri akışı gecikmeli: ${esc(st.kesinti.kaynak)} ${st.kesinti.dk} dakikadır veri göndermiyor. Ekrandaki skorlar son gelen veriye göredir; ${st.kesinti.dk >= 60 ? "sistem güvenli moda geçti." : "60 dakikada sistem kendiliğinden güvenli moda geçer."}</div>`;
     ban += `<div class="banner synthetic">Tüm hasta verileri sentetiktir · Skor eğitilmiş bir model değil, açıkça yazılmış kurallarla üretilir (${esc(M.MODEL_SURUM)}).</div>`;
     $("#banners").innerHTML = ban;
   }
@@ -670,6 +671,62 @@
     }));
   }
 
+  // ---------- Veri akışı kesintisi (sessiz hata izleme, Bölüm 8) ----------
+  // Kural: 30 dk veri gelmezse tüm ekranlarda uyarı; 60 dk'da güvenli mod (S1).
+  const KESINTI_UYARI_DK = 30, KESINTI_GUVENLI_DK = 60;
+  const AKIS_KAYNAKLARI = ["Hemşire bilgi sistemi (vital)", "Laboratuvar (H1-LIS)", "HBYS (ADT, transfer)"];
+  function veriAkisiKarti() {
+    const k = S.get().kesinti;
+    const durum = ad => !k || k.kaynak !== ad ? '<span class="badge low">● akıyor</span>'
+      : `<span class="badge ${k.dk >= KESINTI_GUVENLI_DK ? "high" : "mid"}">${k.dk >= KESINTI_GUVENLI_DK ? "▲" : "◆"} ${k.dk} dk veri yok</span>`;
+    let dugme;
+    if (!k) dugme = `<button class="btn" id="kesinti-baslat">Demo: vital akışını kes (${KESINTI_UYARI_DK + 5} dk)</button>`;
+    else if (k.dk < KESINTI_GUVENLI_DK) dugme = `<button class="btn danger" id="kesinti-ilerlet">${KESINTI_GUVENLI_DK} dakikaya ilerlet</button><button class="btn" id="kesinti-duzelt">Akış düzeldi</button>`;
+    else dugme = `<button class="btn" id="kesinti-duzelt">Akış düzeldi</button><span class="small muted">Güvenli moddan çıkış yine Klinik Direktör onayıyla olur.</span>`;
+    return `<div class="card" style="margin-bottom:1rem">
+      <div class="row" style="justify-content:space-between"><h2>Veri akışı (sessiz hata izleme)</h2><span class="small muted">5 dakikada bir kontrol · sorumlu: Bilgi İşlem nöbetçisi</span></div>
+      <p class="small muted">Bir yapay zeka ürününün en kötü hatası sessiz hatadır: veri gelmezse skor eski veriyle "her şey yolunda" gösterebilir. Kural: ${KESINTI_UYARI_DK} dakika veri gelmezse tüm ekranlarda uyarı çıkar, ${KESINTI_GUVENLI_DK} dakikada sistem kendiliğinden güvenli moda geçer (S1).</p>
+      <div class="table-wrap"><table><thead><tr><th>Kaynak</th><th>Durum</th></tr></thead><tbody>
+        ${AKIS_KAYNAKLARI.map(ad => `<tr><td>${esc(ad)}</td><td>${durum(ad)}</td></tr>`).join("")}
+      </tbody></table></div>
+      <div class="row" style="margin-top:.6rem">${dugme}</div>
+    </div>`;
+  }
+  function veriAkisiBagla() {
+    const bas = $("#kesinti-baslat");
+    if (bas) bas.addEventListener("click", () => {
+      const kaynak = AKIS_KAYNAKLARI[0];
+      S.set({ kesinti: { kaynak, dk: KESINTI_UYARI_DK + 5 } });
+      S.logla("Veri akışı kesintisi", `${kaynak}: ${KESINTI_UYARI_DK + 5} dk veri yok · tüm ekranlarda uyarı · Bilgi İşlem nöbetçisi bilgilendirildi`, { rol: "Sistem", kisi: "Akış izleyici" });
+      toast("Demo: vital akışı kesildi. Tüm ekranlarda uyarı görünüyor.");
+      yonlendir();
+    });
+    const ilerlet = $("#kesinti-ilerlet");
+    if (ilerlet) ilerlet.addEventListener("click", () => {
+      const st = S.get(), kaynak = st.kesinti.kaynak;
+      const olayNo = "S1-0425";
+      S.set({
+        kesinti: { kaynak, dk: KESINTI_GUVENLI_DK },
+        guvenliMod: true,
+        guvenliModNedeni: `Otomatik: ${kaynak} akışı ${KESINTI_GUVENLI_DK} dk'dır kesik (sessiz hata kuralı, ${olayNo})`,
+        ekOlaylar: st.ekOlaylar.filter(o => o.id !== olayNo).concat([{ id: olayNo, duzey: "S1", baslik: `${kaynak} akışı ${KESINTI_GUVENLI_DK} dk kesik: sessiz hata`, durum: "Güvenli mod otomatik açıldı · KD 1 saat içinde bilgilendirildi · kök neden 72 saatte", sahip: "Bilgi İşlem nöbetçisi" }]),
+      });
+      S.logla("Güvenli mod AÇILDI (otomatik)", `${olayNo}: ${kaynak} akışı ${KESINTI_GUVENLI_DK} dk kesik`, { rol: "Sistem", kisi: "Akış izleyici" });
+      S.logla("Bildirim", "Klinik Direktör'e güvenli mod bildirimi gönderildi (1 saat kuralı)", { rol: "Sistem", kisi: "Nöbetçi" });
+      toast(`${KESINTI_GUVENLI_DK} dakika doldu: sistem güvenli moda geçti, S1 olayı açıldı.`);
+      yonlendir();
+    });
+    const duzelt = $("#kesinti-duzelt");
+    if (duzelt) duzelt.addEventListener("click", () => {
+      const st = S.get(), kaynak = st.kesinti.kaynak;
+      st.ekOlaylar.forEach(o => { if (o.id === "S1-0425") o.durum = "Akış düzeldi · kök neden analizi sürüyor · normal moda dönüş KD onayı bekliyor"; });
+      S.set({ kesinti: null, ekOlaylar: st.ekOlaylar });
+      S.logla("Veri akışı yeniden başladı", `${kaynak} akışı düzeldi${st.guvenliMod ? " · güvenli mod KD onayına kadar sürüyor" : ""}`, { rol: "Sistem", kisi: "Akış izleyici" });
+      toast(st.guvenliMod ? "Akış düzeldi. Güvenli mod, Klinik Direktör onayına kadar sürüyor." : "Akış düzeldi; uyarı kalktı.");
+      yonlendir();
+    });
+  }
+
   // =====================================================================
   // EKRAN 5 — Yönetici izleme paneli
   // =====================================================================
@@ -681,6 +738,7 @@
     const ihlaller = I.adillik.filter(g => Math.abs(g.deger - genel) > 0.05 + 1e-9);
     const vkIhlal = I.veri_kalitesi.filter(v => v.durum === "ihlal").length;
     const durumRozet = (ok, uyari) => ok ? `<span class="badge low">● uygun</span>` : uyari ? `<span class="badge mid">◆ sınırda</span>` : `<span class="badge high">▲ ihlal</span>`;
+    const olaylar = st.ekOlaylar.concat(I.olaylar);
 
     return `
       <div class="page-head"><div><h1>İzleme paneli</h1>
@@ -693,13 +751,14 @@
         <div class="card kpi"><div class="label">PPV (son hafta)</div><div class="value">${yuzde(sonPPV)}</div><div class="sub">hedef ≥ %20 · ${durumRozet(sonPPV > 0.2, sonPPV === 0.2)}</div></div>
         <div class="card kpi"><div class="label">Duyarlılık (son hafta)</div><div class="value">${yuzde(sonDuy)}</div><div class="sub">NEWS2: ${yuzde(sonN2)} · +${Math.round((sonDuy - sonN2) * 100)} puan</div></div>
         <div class="card kpi"><div class="label">En yüksek alarm yükü</div><div class="value">${maxYuk.deger.toFixed(1)}</div><div class="sub">${esc(maxYuk.servis)} · bütçe 2 · ${durumRozet(maxYuk.deger <= 2)}</div></div>
-        <div class="card kpi"><div class="label">Açık olay</div><div class="value">${I.olaylar.length}</div><div class="sub">${I.olaylar.filter(o => o.duzey === "S2").length} × S2 · ${vkIhlal} veri kalitesi ihlali</div></div>
+        <div class="card kpi"><div class="label">Açık olay</div><div class="value">${olaylar.length}</div><div class="sub">${olaylar.filter(o => o.duzey === "S1").length ? olaylar.filter(o => o.duzey === "S1").length + " × S1 · " : ""}${olaylar.filter(o => o.duzey === "S2").length} × S2 · ${vkIhlal} veri kalitesi ihlali</div></div>
       </div>
+      ${veriAkisiKarti()}
 
       <div class="card" style="margin-bottom:1rem">
         <h2>Açık olaylar</h2>
         <div class="table-wrap"><table><thead><tr><th>No</th><th>Düzey</th><th>Olay</th><th>Durum</th><th>Sahip</th></tr></thead><tbody>
-        ${I.olaylar.map(o => `<tr><td>${esc(o.id)}</td><td><span class="badge ${o.duzey === "S1" ? "high" : o.duzey === "S2" ? "mid" : "neutral"}">${o.duzey}</span></td><td>${esc(o.baslik)}</td><td class="small">${esc(o.durum)}</td><td class="small">${esc(o.sahip)}</td></tr>`).join("")}
+        ${olaylar.map(o => `<tr><td>${esc(o.id)}</td><td><span class="badge ${o.duzey === "S1" ? "high" : o.duzey === "S2" ? "mid" : "neutral"}">${o.duzey}</span></td><td>${esc(o.baslik)}</td><td class="small">${esc(o.durum)}</td><td class="small">${esc(o.sahip)}</td></tr>`).join("")}
         </tbody></table></div>
       </div>
 
@@ -765,6 +824,7 @@
       </div>`;
   }
   function izlemeBagla() {
+    veriAkisiBagla();
     const g = $("#guvenli-mod");
     if (g) g.addEventListener("click", () => modal(`
       <h2>Güvenli moda geç</h2>
@@ -999,6 +1059,10 @@
   // =====================================================================
   // EKRAN 7 — Model kartı ve şeffaflık
   // =====================================================================
+  function akisRozeti(ad) {
+    const k = S.get().kesinti;
+    return !k || k.kaynak !== ad ? '<span class="badge low">● akıyor</span>' : `<span class="badge ${k.dk >= 60 ? "high" : "mid"}">${k.dk >= 60 ? "▲" : "◆"} ${k.dk} dk veri yok</span>`;
+  }
   function modelKarti() {
     const sonVital = D.hastalar.flatMap(h => h.vitals).map(v => v.giris).sort().pop();
     const sonLab = D.hastalar.flatMap(h => h.labs).map(l => l.olcum).sort().pop();
@@ -1021,9 +1085,9 @@
         <div class="stack">
           <div class="card"><h2>Veri kaynakları ve tazelik</h2>
             <div class="table-wrap"><table><thead><tr><th>Kaynak</th><th>Son veri</th><th>Hizmet düzeyi</th><th>Durum</th></tr></thead><tbody>
-              <tr><td>Hemşire bilgi sistemi (vital)</td><td class="num">${saat(sonVital)} (${sure(dkFark(sonVital))} önce)</td><td class="small">≤ 15 dk içinde gümüş katmanda</td><td><span class="badge low">● akıyor</span></td></tr>
-              <tr><td>Laboratuvar (H1-LIS)</td><td class="num">${saat(sonLab)} (${sure(dkFark(sonLab))} önce)</td><td class="small">≤ 15 dk</td><td><span class="badge low">● akıyor</span></td></tr>
-              <tr><td>HBYS (ADT, transfer)</td><td class="num">${saat(SIM)}</td><td class="small">etiket gecikmesi ≤ 2 sa</td><td><span class="badge low">● akıyor</span></td></tr>
+              <tr><td>Hemşire bilgi sistemi (vital)</td><td class="num">${saat(sonVital)} (${sure(dkFark(sonVital))} önce)</td><td class="small">≤ 15 dk içinde gümüş katmanda</td><td>${akisRozeti("Hemşire bilgi sistemi (vital)")}</td></tr>
+              <tr><td>Laboratuvar (H1-LIS)</td><td class="num">${saat(sonLab)} (${sure(dkFark(sonLab))} önce)</td><td class="small">≤ 15 dk</td><td>${akisRozeti("Laboratuvar (H1-LIS)")}</td></tr>
+              <tr><td>HBYS (ADT, transfer)</td><td class="num">${saat(SIM)}</td><td class="small">etiket gecikmesi ≤ 2 sa</td><td>${akisRozeti("HBYS (ADT, transfer)")}</td></tr>
               <tr><td>MDM çapraz tablo</td><td class="num">13.10.2027</td><td class="small">günlük</td><td><span class="badge low">● güncel</span></td></tr>
             </tbody></table></div>
             <p class="small muted">Veri akışı 30 dakika kesilirse tüm ekranlarda uyarı çıkar; 60 dakikada sistem güvenli moda geçer.</p>
