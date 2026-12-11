@@ -21,7 +21,7 @@
   }
   const yuzde = v => Math.round(v * 100) + "%";
   const basHarf = h => `${h.ad[0]}. ${h.soyad[0]}.`;
-  const hastaBul = id => D.hastalar.find(h => h.id === id);
+  const hastaBul = id => D.hastalar.concat(D.diger_servis_hastalar || []).find(h => h.id === id);
 
   function toast(msg) {
     const t = document.createElement("div");
@@ -250,7 +250,12 @@
           <tbody>${satirlar}</tbody>
         </table></div>
       </div>
-      <p class="small muted" style="margin-top:.6rem">${st.guvenliMod ? "Güvenli mod: sıralama NEWS2'ye göredir. " : ""}Risk çubuğundaki dikey çizgi bildirim eşiğidir; açık renkli bant belirsizlik aralığıdır (eksik veri arttıkça genişler). Bir satıra tıklayınca gerekçe açılır.</p>`;
+      <p class="small muted" style="margin-top:.6rem">${st.guvenliMod ? "Güvenli mod: sıralama NEWS2'ye göredir. " : ""}Risk çubuğundaki dikey çizgi bildirim eşiğidir; açık renkli bant belirsizlik aralığıdır (eksik veri arttıkça genişler). Bir satıra tıklayınca gerekçe açılır.</p>
+      ${(D.diger_servis_hastalar || []).length ? `<div class="card" style="margin-top:1rem">
+        <h2>Başka servisten hasta aç</h2>
+        <p class="small muted">Komşu servisteki bir hastaya bakmanız istendiyse (mola devri, acil çağrı). Erişim rolünüze değil, servis atamanıza, vardiyanıza ve tedavi ilişkinize göre kontrol edilir (ABAC, Bölüm 6). Panoda yalnızca yatak ve baş harfler görünür.</p>
+        <div class="row">${D.diger_servis_hastalar.map(h => `<a class="btn" href="#/hasta/${h.id}">${esc(h.servis)} · Yatak ${h.yatak} · ${esc(basHarf(h))}</a>`).join("")}</div>
+      </div>` : ""}`;
   }
   function panoBagla() {
     document.querySelectorAll("[data-hasta]").forEach(tr => {
@@ -405,12 +410,16 @@
       </div>
     </div>` : "";
 
+    const erisim = erisimKontrol(h);
+    const acilBanner = !erisim.kurallaUygun && erisim.acil ? `<div class="callout crit" style="margin-bottom:1rem"><strong>⚠ Acil erişimle görüntülüyorsunuz</strong> (${esc(erisim.acil.log)} · ${esc(erisim.acil.neden)}). Bu hastayla kayıtlı bir tedavi ilişkiniz yok. Bu görüntüleme ve sonraki her işlem kayda yazılır; ertesi gün KVKK irtibat kişisine raporlanır. Erişim vardiya sonunda kapanır.</div>` : "";
+    const servisNotu = h.servis !== D.servis.kod ? ` · <strong>${esc(h.servis)}</strong>` : "";
     return `
       <div class="page-head"><div>
         <a href="#/pano" class="small">← Servis panosu</a>
         <h1>Yatak ${h.yatak} · ${esc(h.ad)} ${esc(h.soyad)}</h1>
-        <p class="muted">${h.yas} yaş · ${h.cinsiyet === "K" ? "Kadın" : "Erkek"} · ${esc(h.yatis_nedeni)} · yatış ${tarihSaat(h.yatis)} · takma kimlik <kbd>${esc(h.takma_id)}</kbd></p>
+        <p class="muted">${h.yas} yaş · ${h.cinsiyet === "K" ? "Kadın" : "Erkek"} · ${esc(h.yatis_nedeni)}${servisNotu} · yatış ${tarihSaat(h.yatis)} · takma kimlik <kbd>${esc(h.takma_id)}</kbd></p>
       </div></div>
+      ${acilBanner}
       <div class="split">
         <div class="stack">${riskKart}${news2Kart}${eylemler}</div>
         <div class="stack">${eksikKart}${neden}${egilim}${kaynakKart}</div>
@@ -419,7 +428,8 @@
   function hastaBagla(id) {
     const h = hastaBul(id);
     if (!h) return;
-    S.logla("Hasta detayı görüntülendi", `Yatak ${h.yatak} gerekçe paneli açıldı`, { hasta: h.takma_id });
+    const acil = !erisimKontrol(h).kurallaUygun;
+    S.logla(acil ? "Hasta detayı görüntülendi (acil erişim)" : "Hasta detayı görüntülendi", `${h.servis !== D.servis.kod ? h.servis + " " : ""}Yatak ${h.yatak} gerekçe paneli açıldı`, { hasta: h.takma_id, servis: h.servis });
     const y = $("#yanit-ver");
     if (y) y.addEventListener("click", () => modal(`<h2>Yatak ${h.yatak} · uyarı yanıtı</h2><div id="yanit-alani"></div>`, (el, kapat) => {
       yanitFormu(el.querySelector("#yanit-alani"), h, () => { kapat(); yonlendir(); });
@@ -501,7 +511,9 @@
     const baslik = guvenli ? `NEWS2 ${s.news2 ? s.news2.toplam : "—"} (güvenli mod)` : `Risk yüksek (${yuzde(s.risk || 0)})`;
 
     let ekran;
-    if (!tetik) {
+    if (h.servis !== D.servis.kod) {
+      ekran = `<div class="phone-body"><h3>Bu telefona bildirim gitmez</h3><p class="small muted">Bu hasta ${esc(h.servis)} servisindedir. Bildirimleri, personel–vardiya ana verisine göre kendi servisindeki sorumlu hemşiresine gider. Acil erişim yalnızca görüntüleme içindir; bildirim akışını değiştirmez.</p><a class="btn" href="#/hasta/${h.id}">Hasta detayına dön</a></div>`;
+    } else if (!tetik) {
       ekran = `<div class="phone-body"><h3>Bildirim yok</h3><p class="small muted">Bu hasta için eşik aşılmadı. Bildirimler yalnızca eşik aşıldığında ve son 4 saatte aynı hasta için bildirim gitmemişse gönderilir.</p><a class="btn" href="#/hasta/${h.id}">Hasta detayına dön</a></div>`;
     } else if (telefonAdimi === "kilit") {
       ekran = `<div class="lock">
@@ -992,8 +1004,9 @@
         <p class="muted">Her görüntüleme, yanıt, güvenli mod ve itiraz işlemi değiştirilemez biçimde kaydedilir (AB YZ Yasası Madde 12). Hastalar yalnızca takma kimlikle görünür.</p></div>
         <div>${bireyselAcik ? `<span class="badge mid">Bireysel görünüm açık · bu erişim de kaydedildi</span>` : `<button class="btn" id="bireysel">Bireysel görünüm (olay incelemesi)</button>`}</div>
       </div>
-      <div class="grid g3" style="margin-bottom:1rem">
+      <div class="grid g4" style="margin-bottom:1rem">
         <div class="card kpi"><div class="label">Toplam kayıt</div><div class="value">${st.kayitlar.length}</div></div>
+        <div class="card kpi"><div class="label">Acil erişim (break-glass)</div><div class="value">${st.kayitlar.filter(k => k.tur === "Acil erişim (break-glass)").length}</div><div class="sub">her biri ertesi gün KVKK irtibat kişisine raporlanır</div></div>
         <div class="card kpi"><div class="label">Uyarı yanıtları (servis düzeyi)</div><div class="small">${Object.entries(ozet).map(([k, v]) => `${esc(k)}: <strong>${v}</strong>`).join("<br>") || "—"}</div></div>
         <div class="card"><div class="small"><strong>Kayıt politikası:</strong> Kişi kimlikleri varsayılan olarak gizlidir. Yalnızca bir hasta güvenliği olayının incelenmesinde, olay numarası ve gerekçeyle açılır (Bölüm 5).</div></div>
       </div>
@@ -1021,14 +1034,72 @@
     }));
   }
 
-  // ---------- Erişim yok (ABAC) ----------
+  // ---------- Erişim yok (ekran düzeyi, role göre) ----------
   function erisimYok(rota) {
     const st = S.get();
     return `<div class="card" style="max-width:640px">
       <h1>Bu ekrana erişiminiz yok</h1>
       <p>${esc(S.ROLLER[st.rol].ad)} rolü "${esc(rota)}" ekranını göremez.</p>
-      <div class="callout neutral small">Erişim, rol ile birlikte servis ataması, vardiya ve tedavi ilişkisine göre belirlenir (ABAC, Yönetişim Dosyası Bölüm 6). Örneğin kalite yöneticisi hasta düzeyinde veri görmez; hekim mobil bildirim almaz.</div>
+      <div class="callout neutral small">Ekran düzeyinde erişim role göre belirlenir: örneğin kalite yöneticisi hasta düzeyinde veri görmez, hekim mobil bildirim almaz. Hasta düzeyinde ise rol yetmez; servis ataması, vardiya ve tedavi ilişkisi de kontrol edilir (ABAC, Yönetişim Dosyası Bölüm 6).</div>
       <div class="row" style="margin-top:.8rem"><a class="btn" href="#/">Rol seçimine dön</a></div></div>`;
+  }
+
+  // ---------- Hasta düzeyinde erişim (ABAC, Bölüm 6) ----------
+  // Prototipteki kullanıcıların öznitelikleri. Gerçekte personel–vardiya ana verisinden gelir (Bölüm 2).
+  const ATAMA = {
+    hemsire: { servisler: [D.servis.kod], vardiya: [8, 20], vardiyaAd: "gündüz, 08:00–20:00" },
+    hekim: { nobetServisleri: ["H1-DAH-03", "H1-DAH-04"] },
+  };
+  function erisimKontrol(h) {
+    const st = S.get();
+    const saatSim = parseInt(SIM.slice(11, 13), 10);
+    const kurallar = [];
+    if (st.rol === "hemsire") {
+      kurallar.push({ ad: "Rol: hemşire", ok: true });
+      kurallar.push({ ad: `Hastanın servisi (${h.servis}) bugünkü servis atamanızla (${ATAMA.hemsire.servisler.join(", ")}) aynı`, ok: ATAMA.hemsire.servisler.includes(h.servis) });
+      kurallar.push({ ad: `Vardiya saatleri içinde (${ATAMA.hemsire.vardiyaAd})`, ok: saatSim >= ATAMA.hemsire.vardiya[0] && saatSim < ATAMA.hemsire.vardiya[1] });
+    } else if (st.rol === "hekim") {
+      kurallar.push({ ad: "Rol: hekim", ok: true });
+      kurallar.push({ ad: `Hastanın sorumlu hekimi ya da servisinin nöbetçi hekimisiniz (nöbet: ${ATAMA.hekim.nobetServisleri.join(", ")})`, ok: ATAMA.hekim.nobetServisleri.includes(h.servis) });
+    } else {
+      kurallar.push({ ad: "Rol hasta düzeyinde veri görebilir", ok: false });
+    }
+    const kurallaUygun = kurallar.every(k => k.ok);
+    const acil = st.acilErisim[h.id] || null;
+    return { izin: kurallaUygun || !!acil, kurallaUygun, acil, kurallar };
+  }
+  function abacRed(h, e) {
+    return `<div class="card" style="max-width:760px">
+      <a href="#/pano" class="small">← Servis panosu</a>
+      <h1>Bu hastanın verisine erişiminiz yok</h1>
+      <p class="muted">${esc(h.servis)} · Yatak ${h.yatak} · ${esc(basHarf(h))}</p>
+      <p class="small">Bir hastanın skorunu görmek role değil, o hastayla tedavi ilişkinize bağlıdır (ABAC, Bölüm 6). Kontrol edilen kurallar:</p>
+      <div class="table-wrap"><table><thead><tr><th>Kural</th><th>Sonuç</th></tr></thead><tbody>
+        ${e.kurallar.map(k => `<tr><td class="small">${esc(k.ad)}</td><td>${k.ok ? '<span class="badge low">● sağlanıyor</span>' : '<span class="badge high">▲ sağlanmıyor</span>'}</td></tr>`).join("")}
+      </tbody></table></div>
+      <p class="small muted" style="margin-top:.5rem">Bu ret de denetim kaydına yazıldı.</p>
+      <h2 style="margin-top:1rem">Acil erişim (break-glass)</h2>
+      <p class="small">Hasta güvenliği gerektiriyorsa (ör. mola devri, komşu serviste acil çağrı) gerekçe yazarak erişimi açabilirsiniz. Her acil erişim değiştirilemez kayda yazılır ve <strong>ertesi gün KVKK irtibat kişisine otomatik raporlanır</strong>. Erişim vardiya sonunda kendiliğinden kapanır.</p>
+      <label class="field" for="bg-neden">Neden</label>
+      <select id="bg-neden"><option value="">Neden seçin…</option><option>Mola / vardiya devri: hastaya geçici olarak ben bakıyorum</option><option>Komşu serviste acil çağrı / hızlı yanıt</option><option>Diğer</option></select>
+      <label class="field" for="bg-aciklama">Açıklama</label>
+      <textarea id="bg-aciklama" placeholder="ör. DAH-04 sorumlu hemşiresi molada; hasta yakını nefes darlığı bildirdi"></textarea>
+      <label class="small" style="display:block;margin-top:.5rem"><input type="checkbox" id="bg-onay"> Bu erişimin kaydedileceğini ve KVKK irtibat kişisine raporlanacağını biliyorum.</label>
+      <div class="err" id="bg-hata"></div>
+      <div class="row" style="justify-content:flex-end;margin-top:.8rem"><a class="btn" href="#/pano">Panoya dön</a><button class="btn danger" id="bg-ac">Acil erişimi aç</button></div>
+    </div>`;
+  }
+  function abacRedBagla(h) {
+    $("#bg-ac").addEventListener("click", () => {
+      const neden = $("#bg-neden").value, aciklama = $("#bg-aciklama").value.trim();
+      if (!neden || aciklama.length < 15 || !$("#bg-onay").checked) { $("#bg-hata").textContent = "Neden seçin, en az 15 karakterlik açıklama yazın ve kayıt onayını işaretleyin."; return; }
+      const log = S.logla("Acil erişim (break-glass)", `${h.servis} Yatak ${h.yatak} · ${neden}: ${aciklama} · KVKK irtibat kişisine ertesi gün raporlanacak`, { hasta: h.takma_id, servis: h.servis, kvkkRaporu: true });
+      const st = S.get();
+      st.acilErisim[h.id] = { zaman: SIM, neden, aciklama, log: log.id };
+      S.kaydet();
+      toast(`Acil erişim açıldı (${log.id}). KVKK irtibat kişisine raporlanacak.`);
+      yonlendir();
+    });
   }
 
   // ---------- Yönlendirici ----------
@@ -1051,6 +1122,19 @@
     };
     const e = ekranlar[rota];
     if (!e) { app.innerHTML = `<div class="card"><h1>Sayfa bulunamadı</h1><a href="#/">Başa dön</a></div>`; return; }
+    // Hasta düzeyindeki ekranlarda ABAC kontrolü: rol yetmez, tedavi ilişkisi de gerekir.
+    if ((rota === "hasta" || rota === "bildirim") && param) {
+      const h = hastaBul(param);
+      if (h) {
+        const k = erisimKontrol(h);
+        if (!k.izin) {
+          app.innerHTML = abacRed(h, k); abacRedBagla(h);
+          S.logla("Erişim reddedildi (ABAC)", `${h.servis} Yatak ${h.yatak}: ${k.kurallar.filter(x => !x.ok).map(x => x.ad).join("; ")}`, { hasta: h.takma_id, servis: h.servis });
+          window.scrollTo(0, 0);
+          return;
+        }
+      }
+    }
     app.innerHTML = e[0](param);
     if (e[1]) e[1](param);
     window.scrollTo(0, 0);

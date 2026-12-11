@@ -108,16 +108,19 @@ def lab(test, deger, birim, saat_once, kaynak="H1-LIS"):
 
 
 def hasta(yatak, yas, cinsiyet, neden, vitals, labs, senaryo=None, gebe=False, palyatif=False,
-          uyruk="TC", yatis_saat_once=48, ad=None):
+          uyruk="TC", yatis_saat_once=48, ad=None, servis=SERVIS["kod"], hemsire=None):
     if ad is None:
         ad = isim(cinsiyet)
+    if hemsire is None:
+        hemsire = HEMSIRELER[0]["id"] if yatak <= 8 else HEMSIRELER[1]["id"]
     return {
         "id": f"P{yatak:02d}",
         "takma_id": "hst_" + "".join(random.choice("0123456789abcdef") for _ in range(10)),
+        "servis": servis,
         "yatak": yatak, "ad": ad[0], "soyad": ad[1], "yas": yas, "cinsiyet": cinsiyet,
         "uyruk": uyruk, "gebe": gebe, "palyatif": palyatif, "yatis_nedeni": neden,
         "yatis": iso(SIM_SIMDI - timedelta(hours=yatis_saat_once)),
-        "hemsire": HEMSIRELER[0]["id"] if yatak <= 8 else HEMSIRELER[1]["id"],
+        "hemsire": hemsire,
         "vitals": vitals, "labs": labs, "senaryo": senaryo,
     }
 
@@ -237,6 +240,20 @@ hastalar.append(hasta(17, 68, "E", "Kronik böbrek hastalığı, sıvı yüklenm
 
 hastalar.sort(key=lambda h: h["yatak"])
 
+# --- Komşu servisin hastası (ABAC ve acil erişim gösterimi) -----------------------
+# Hemşire D. Arı'nın bugünkü servis ataması H1-DAH-03'tür; H1-DAH-04'teki bu hastayla
+# tedavi ilişkisi yoktur. Hasta panoda görünmez; açılmak istendiğinde ABAC kuralları
+# reddeder ve gerekirse gerekçeli acil erişim (break-glass) açılır (Bölüm 6).
+# Dahiliye nöbetçi hekimi ise iki serviste de nöbetçi olduğu için kurallara uygundur.
+# Öykü, GB-198 itirazındaki KOAH hastasıyla aynıdır (bazal SpO2 %89-90).
+diger_servis_hastalar = [hasta(22, 72, "E", "KOAH alevlenmesi", [
+    vital(14, 21, 90, True, 132, 92, 37.1),
+    vital(8, 22, 89, True, 128, 96, 37.2),
+    vital(2, 22, 89, True, 126, 98, 37.3),
+], [lab("laktat", 1.3, "mmol/L", 6), lab("kreatinin", 92, "µmol/L", 6), lab("lokosit", 9.1, "10³/µL", 6)],
+    senaryo="Komşu servis hastası: ABAC reddi ve acil erişim", ad=("Hasan", "Aydın"),
+    servis="H1-DAH-04", hemsire="HMS-11")]
+
 # --- İzleme paneli verileri ----------------------------------------------------
 haftalar = [f"H{i}" for i in range(1, 13)]
 izleme = {
@@ -319,7 +336,7 @@ izleme = {
 veri = {
     "uretim": {"tohum": SEED, "simulasyon_saati": iso(SIM_SIMDI), "uyari": "Tüm veriler sentetiktir; gerçek kişilere ait değildir."},
     "servis": SERVIS, "hemsireler": HEMSIRELER, "lab_katalog": LAB_KATALOG,
-    "hastalar": hastalar, "izleme": izleme,
+    "hastalar": hastalar, "diger_servis_hastalar": diger_servis_hastalar, "izleme": izleme,
 }
 
 kok = Path(__file__).resolve().parent.parent / "data"

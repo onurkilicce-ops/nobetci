@@ -12,6 +12,7 @@
     esik: window.NobetciModel.VARSAYILAN_ESIK, // onaylı bildirim eşiği (Eşik yönetimi ekranı)
     esikTalebi: null,           // KD onayı bekleyen eşik değişikliği ve etki raporu
     esikGecmisi: [],            // bu tarayıcıda onaylanan eşik değişiklikleri
+    acilErisim: {},             // hastaId -> acil erişim (break-glass) kaydı
     guvenliMod: false,
     guvenliModNedeni: null,
     ydBildirimiGoruldu: {},     // rol -> true (YZ bildirimi modalı)
