@@ -54,7 +54,23 @@
     if (s.durum === "palyatif") return 5;
     return 6;
   }
-  function seviyeRozeti(s, yanit) {
+  // ---------- Yanıt penceresi (iş sözlüğü: "Uyarı yanıtı", 30 dk) ----------
+  // Yanıtsızlık suç değil sistem sinyalidir: servis düzeyinde sayılır, kişiye atfedilmez.
+  const YANIT_PENCERESI_DK = 30;
+  const dkArasi = (a, b) => (new Date(b) - new Date(a)) / 60000;
+  function yanitDurumu(h) {
+    const st = S.get(), b = st.bildirimler[h.id];
+    if (!b) return null;
+    const bitis = new Date(new Date(b.zaman).getTime() + YANIT_PENCERESI_DK * 60000);
+    const bitisSaat = `${String(bitis.getHours()).padStart(2, "0")}:${String(bitis.getMinutes()).padStart(2, "0")}`;
+    const yanit = st.yanitlar[h.id];
+    if (yanit) return { durum: "yanitlandi", pencereDisi: !!yanit.pencereDisi, bitisSaat };
+    const gecen = st.yanitsizDemo ? YANIT_PENCERESI_DK + 5 : dkArasi(b.zaman, SIM);
+    if (gecen > YANIT_PENCERESI_DK) return { durum: "yanitsiz", gecen, bitisSaat };
+    return { durum: "bekliyor", kalan: YANIT_PENCERESI_DK - gecen, bitisSaat };
+  }
+
+  function seviyeRozeti(s, yanit, h) {
     if (S.get().guvenliMod && s.durum === "skor") {
       const n = s.news2 ? s.news2.toplam : 0;
       if (n >= 7) return `<span class="badge high"><span class="ico">▲</span>NEWS2 acil yanıt</span>`;
@@ -63,7 +79,13 @@
     }
     switch (s.durum) {
       case "skor":
-        if (s.seviye === "yuksek") return `<span class="badge high"><span class="ico">▲</span>Yüksek${yanit ? " · yanıtlandı" : " · bildirim gönderildi"}</span>`;
+        if (s.seviye === "yuksek") {
+          const yd = h ? yanitDurumu(h) : null;
+          if (yd && yd.durum === "bekliyor") return `<span class="badge high"><span class="ico">▲</span>Yüksek · yanıt bekleniyor (${Math.round(yd.kalan)} dk)</span>`;
+          if (yd && yd.durum === "yanitsiz") return `<span class="badge high"><span class="ico">▲</span>Yüksek · yanıtsız ${Math.round(yd.gecen)} dk</span><div class="small muted">sistem sinyali · kişiye atfedilmez</div>`;
+          if (yd && yd.durum === "yanitlandi" && yd.pencereDisi) return `<span class="badge high"><span class="ico">▲</span>Yüksek · yanıtlandı (30 dk sonrası)</span>`;
+          return `<span class="badge high"><span class="ico">▲</span>Yüksek${yanit ? " · yanıtlandı" : " · bildirim gönderildi"}</span>`;
+        }
         if (s.eksikVital.some(e => e.neden === "geçersiz değer")) return `<span class="badge neutral"><span class="ico">⚠</span>Vital değeri kontrol edin</span>`;
         if (s.eksikVital.length) return `<span class="badge neutral"><span class="ico">◌</span>Eksik vital · ölçümü tamamlayın</span>`;
         if (s.seviye === "orta") return `<span class="badge mid"><span class="ico">◆</span>İzle</span>`;
@@ -224,7 +246,7 @@
         <td>${n2}</td>
         <td>${!st.guvenliMod && s.durum === "skor" ? Ch.kivilcim(gecmis, M.ESIK_BILDIRIM) : ""}</td>
         <td><div class="num">${s.tazelikDk != null ? sure(s.tazelikDk) + " önce" : "—"}</div>${tazelikUyari}${eksikNot}${sorun}</td>
-        <td>${seviyeRozeti(s, yanit)}</td>
+        <td>${seviyeRozeti(s, yanit, h)}</td>
       </tr>`;
     }).join("");
 
@@ -303,7 +325,7 @@
     } else if (s.durum === "skor") {
       const onda = Math.round(s.risk * 10);
       riskKart = `<div class="card">
-        <div class="row" style="justify-content:space-between"><h2>12 saat içinde kötüleşme riski</h2>${seviyeRozeti(s, yanit)}</div>
+        <div class="row" style="justify-content:space-between"><h2>12 saat içinde kötüleşme riski</h2>${seviyeRozeti(s, yanit, h)}</div>
         <div class="row" style="align-items:baseline;gap:1rem">
           <span class="bignum" style="color:${s.seviye === "yuksek" ? "var(--critical)" : s.seviye === "orta" ? "var(--warning)" : "var(--good)"}">${yuzde(s.risk)}</span>
           <span class="muted">belirsizlik aralığı <strong class="num">${yuzde(s.bant[0])}–${yuzde(s.bant[1])}</strong></span>
@@ -398,7 +420,11 @@
     </div>` : "";
 
     // Eylemler
-    const yanitKutusu = yanit ? `<div class="callout info">Son yanıt (${saat(yanit.zaman)}): <strong>${esc(yanit.secim)}</strong>${yanit.gerekce ? " — " + esc(yanit.gerekce) : ""}</div>` : "";
+    const yd = yanitDurumu(h);
+    const pencereKutusu = !yd || yd.durum === "yanitlandi" ? "" : yd.durum === "bekliyor"
+      ? `<div class="callout warn small">Bildirim gönderildi. Yanıt penceresi <strong>${YANIT_PENCERESI_DK} dk</strong> (son saat ${yd.bitisSaat}, ${Math.round(yd.kalan)} dk kaldı). "Dikkate alındı" bilgisi okundu bilgisi değil, aşağıdaki klinik değerlendirme kaydıdır.</div>`
+      : `<div class="callout crit small">Bildirim ${YANIT_PENCERESI_DK} dakikada yanıtlanmadı. Bu bir <strong>sistem sinyalidir</strong>: servis düzeyindeki yanıt oranına eklenir, kişiye atfedilmez. Hastayı değerlendirip yanıtınızı yine kaydedebilirsiniz.</div>`;
+    const yanitKutusu = pencereKutusu + (yanit ? `<div class="callout info">Son yanıt (${saat(yanit.zaman)}${yanit.pencereDisi ? ", 30 dk sonrası" : ""}): <strong>${esc(yanit.secim)}</strong>${yanit.gerekce ? " — " + esc(yanit.gerekce) : ""}</div>` : "");
     const eylemler = (rol === "hemsire" || rol === "hekim") ? `<div class="card">
       <h2>İnsan kararı</h2>
       <p class="small muted">Skoru her zaman reddedebilir ya da geçersiz kılabilirsiniz. Sistem hiçbir işlemi kendiliğinden başlatmaz.</p>
@@ -490,6 +516,8 @@
         S.kaydet();
       }
       kayit.zaman = SIM;
+      const ydOnce = yanitDurumu(h);
+      kayit.pencereDisi = !!(ydOnce && ydOnce.durum === "yanitsiz");
       const st = S.get(); st.yanitlar[h.id] = kayit; S.kaydet();
       const log = S.logla("Uyarı yanıtı", `${kayit.secim}: ${kayit.gerekce}`, { hasta: h.takma_id });
       toast(`Yanıt kaydedildi (${log.id}).`);
@@ -532,6 +560,7 @@
         <div><span class="bignum" style="font-size:2rem;color:var(--critical)">${yuzde(s.risk)}</span> <span class="small muted">aralık ${yuzde(s.bant[0])}–${yuzde(s.bant[1])}</span></div>
         <div><strong class="small">Neden?</strong><ol class="reason-list small">${ilk3.map(k => `<li>${esc(gerekceCumlesi(k))}</li>`).join("")}</ol></div>`}
         <div class="small muted">Son vital: ${saat(s.sonVital.olcum)} (${sure(s.tazelikDk)} önce) · NEWS2 ${s.news2.toplam}</div>
+        ${(() => { const yd = yanitDurumu(h); return yd && yd.durum !== "yanitlandi" ? `<div class="small" style="color:var(--${yd.durum === "yanitsiz" ? "critical" : "warning"})">⏱ Yanıt penceresi ${YANIT_PENCERESI_DK} dk · ${yd.durum === "yanitsiz" ? "süre doldu (sistem sinyali)" : "son saat " + yd.bitisSaat}</div>` : ""; })()}
         <div class="callout neutral small">Bu bir öneridir, karar değildir. Hastayı değerlendirip yanıtınızı kaydedin.</div>
         <button class="btn primary" id="yanitla">Değerlendir ve yanıtla</button>
         <a class="btn" href="#/hasta/${h.id}">Tam gerekçeyi istasyonda aç</a>
@@ -557,12 +586,17 @@
               <li><strong>Maskeleme:</strong> kilit ekranında yalnızca yatak numarası ve baş harfler (Bölüm 6).</li>
               <li><strong>Alarm bütçesi:</strong> hemşire başına vardiyada en fazla 2 bildirim hedefi; bu vardiya: ${st.vardiyaBildirim}/2 (Bölüm 1).</li>
               <li><strong>Tekrar kuralı:</strong> aynı hasta için 4 saat içinde ikinci bildirim gitmez (iş sözlüğü: "Bildirim").</li>
+              <li><strong>Yanıt penceresi:</strong> yanıt 30 dakika içinde beklenir; yanıtsızlık suç değil sistem sinyalidir ve yalnızca servis düzeyinde sayılır (iş sözlüğü: "Uyarı yanıtı").</li>
               <li><strong>İnsan onayı:</strong> yapılandırılmış yanıt zorunlu; geçersiz kılma ve "veri hatalı" için gerekçe zorunlu (Bölüm 1).</li>
               <li><strong>Kayıt politikası:</strong> yanıtlar bireysel performans değerlendirmesinde kullanılmaz (Bölüm 5).</li>
               <li><strong>Güvenli mod:</strong> model kapalıysa bildirim NEWS2 ≥ 7 kuralına döner (Bölüm 8).</li>
             </ul>
           </div>
           <div class="card"><h2>Bu bildirimi kim alır?</h2><p class="small">Bildirim, personel–vardiya ana verisine göre hastanın <strong>bugünkü sorumlu hemşiresine</strong> gider. Bu ana veri yanlışsa doğru uyarı yanlış kişiye gider; bu yüzden personel ve rol, ana veri varlıklarından biridir (Bölüm 2).</p></div>
+          ${st.bildirimler[h.id] && !st.yanitlar[h.id] ? `<div class="card"><h2>Demo: yanıt gelmezse</h2>
+            <p class="small">30 dakika içinde yanıt gelmediğinde panoda ne göründüğünü göstermek için süreyi ileri sarın. Kayıt servis düzeyinde tutulur; kişi alanı boş kalır.</p>
+            ${st.yanitsizDemo ? '<span class="badge high">▲ yanıt penceresi aşıldı</span>' : '<button class="btn" id="yanitsiz-demo">30 dakika ileri sar</button>'}
+          </div>` : ""}
         </div>
       </div>`;
   }
@@ -576,6 +610,14 @@
     if (f) yanitFormu(f, h, () => { telefonAdimi = "tamam"; yonlendir(); }, null, () => { telefonAdimi = "detay"; yonlendir(); });
     const b = $("#bastan");
     if (b) b.addEventListener("click", () => { telefonAdimi = "kilit"; yonlendir(); });
+    const yd = $("#yanitsiz-demo");
+    if (yd) yd.addEventListener("click", () => {
+      S.set({ yanitsizDemo: true });
+      // Kişi alanı bilerek boş: yanıtsızlık servis düzeyinde sayılır (Bölüm 5, kayıtların kullanımı).
+      S.logla("Yanıt penceresi aşıldı", `Yatak ${h.yatak} bildirimi ${YANIT_PENCERESI_DK} dk içinde yanıtlanmadı · servis düzeyi sayaca eklendi`, { hasta: h.takma_id, rol: "Sistem", kisi: "—" });
+      toast("Demo: 30 dakika geçti. Panoda durum 'yanıtsız' olarak görünüyor.");
+      yonlendir();
+    });
   }
 
   // =====================================================================
@@ -704,6 +746,14 @@
           <h2>Geçersiz kılma gerekçeleri (son 4 hafta)</h2>
           ${Ch.yatayCubuk({ ogeler: I.gecersiz_kilma.map(g => ({ etiket: g.neden, deger: g.adet })), max: 50, bicim: v => v, etiketGenislik: 230 })}
           <p class="small muted">"Klinik olarak uygun değil" oranı %38 (eşik %70). Kronik bulgu gerekçeleri KOAH hastalarında örüntü oluşturuyor: GB-198.</p>
+        </div>
+        <div class="card">
+          <h2>Uyarı yanıtları: 30 dakika penceresi</h2>
+          <p class="small muted">Bildirimlerin 30 dakika içinde yanıtlanma oranı, son 4 hafta, servis düzeyinde. Kişi bazında rapor yoktur (Bölüm 5).</p>
+          ${Ch.yatayCubuk({ ogeler: I.yanit_penceresi.map(y => ({ etiket: y.servis, deger: y.oran, ihlal: y.oran < 0.8 })), max: 1, esik: 0.8, esikEtiket: "eşik %80", bicim: v => yuzde(v), etiketGenislik: 110 })}
+          <p class="small">En düşük oran (${esc(I.yanit_penceresi.reduce((a, b) => b.oran < a.oran ? b : a).servis)}), alarm bütçesini aşan serviste. <strong>Yanıtsızlık suç değil sistem sinyalidir:</strong> eylem, alarm yükü ve personel planının incelenmesidir; bireysel kayıtlara bakılmaz.</p>
+          <p class="small muted">Bu vardiya H1-DAH-03: ${Object.keys(st.bildirimler).length} bildirim · ${D.hastalar.filter(h => { const y = yanitDurumu(h); return y && y.durum === "yanitsiz"; }).length} yanıtsız.</p>
+          ${Ch.tablo(["Servis", "30 dk içinde yanıt", "Medyan yanıt süresi"], I.yanit_penceresi.map(y => [y.servis, yuzde(y.oran), y.medyan_dk + " dk"]))}
         </div>
       </div>
 

@@ -300,6 +300,14 @@ izleme = {
         {"metrik": "MPI mükerrer kayıt", "deger": "%0,04", "esik": "≤ %0,1", "durum": "uygun", "sorumlu": "MDM veri gözetmeni"},
         {"metrik": "Etiket gecikmesi (YB transferi)", "deger": "1 sa 20 dk", "esik": "≤ 2 sa", "durum": "uygun", "sorumlu": "Bilgi İşlem"},
     ],
+    # 30 dakikalık yanıt penceresi (iş sözlüğü: "Uyarı yanıtı"). Servis düzeyinde toplu;
+    # kişi bazında rapor yoktur (Bölüm 5, kayıtların kullanımı). En düşük oran, alarm
+    # bütçesini aşan H2-DAH-01'dedir: yanıtsızlık bireysel değil sistem sinyalidir.
+    "yanit_penceresi": [
+        {"servis": "H1-DAH-03", "oran": 0.91, "medyan_dk": 12}, {"servis": "H1-DAH-04", "oran": 0.88, "medyan_dk": 14},
+        {"servis": "H1-GCR-02", "oran": 0.94, "medyan_dk": 9}, {"servis": "H2-DAH-01", "oran": 0.72, "medyan_dk": 24},
+        {"servis": "H2-KRD-01", "oran": 0.84, "medyan_dk": 17}, {"servis": "H2-GCR-01", "oran": 0.90, "medyan_dk": 11},
+    ],
     "gecersiz_kilma": [
         {"neden": "Klinik tablo biliniyor, plan var", "adet": 41},
         {"neden": "Kronik bulgu (ör. KOAH'ta düşük SpO₂)", "adet": 27},

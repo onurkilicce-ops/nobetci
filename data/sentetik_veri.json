@@ -1765,6 +1765,38 @@
         "sorumlu": "Bilgi İşlem"
       }
     ],
+    "yanit_penceresi": [
+      {
+        "servis": "H1-DAH-03",
+        "oran": 0.91,
+        "medyan_dk": 12
+      },
+      {
+        "servis": "H1-DAH-04",
+        "oran": 0.88,
+        "medyan_dk": 14
+      },
+      {
+        "servis": "H1-GCR-02",
+        "oran": 0.94,
+        "medyan_dk": 9
+      },
+      {
+        "servis": "H2-DAH-01",
+        "oran": 0.72,
+        "medyan_dk": 24
+      },
+      {
+        "servis": "H2-KRD-01",
+        "oran": 0.84,
+        "medyan_dk": 17
+      },
+      {
+        "servis": "H2-GCR-01",
+        "oran": 0.9,
+        "medyan_dk": 11
+      }
+    ],
     "gecersiz_kilma": [
       {
         "neden": "Klinik tablo biliniyor, plan var",

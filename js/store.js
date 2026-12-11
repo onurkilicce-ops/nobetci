@@ -6,6 +6,7 @@
 (function () {
   const ANAHTAR = "nobetci-durum-v1";
   const SIM = window.NOBETCI_DATA.uretim.simulasyon_saati;
+  const P03 = window.NOBETCI_DATA.hastalar.find(h => h.id === "P03");
 
   const varsayilan = () => ({
     rol: null,
@@ -17,12 +18,17 @@
     guvenliModNedeni: null,
     ydBildirimiGoruldu: {},     // rol -> true (YZ bildirimi modalı)
     yanitlar: {},               // hastaId -> son uyarı yanıtı
+    // Bu vardiyada gönderilen bildirimler. Yanıt penceresi 30 dk'dır (iş sözlüğü: "Uyarı yanıtı").
+    // Demo anlatısında Yatak 3'ün bildirimi simülasyon anında ("şimdi") gelir.
+    bildirimler: { P03: { zaman: SIM, kime: "HMS-01" } },
+    yanitsizDemo: false,        // demo: "30 dakika yanıt gelmezse" durumunu göster
     vardiyaBildirim: 1,         // bu vardiyada gönderilmiş bildirim sayısı (sentetik başlangıç)
     kayitlar: [
       { id: "LOG-1001", zaman: "2027-10-14T02:14", tur: "Bildirim gönderildi", hasta: "hst_3f9a21c07e", servis: "H1-DAH-03", rol: "Sistem", kisi: "Nöbetçi", detay: "Risk %41 ≥ eşik %30 (Yatak 7, önceki gece)" },
       { id: "LOG-1002", zaman: "2027-10-14T02:31", tur: "Uyarı yanıtı", hasta: "hst_3f9a21c07e", servis: "H1-DAH-03", rol: "Hemşire", kisi: "HMS-03", detay: "Değerlendirdim, aksiyon aldım: vital tekrarlandı, hekim bilgilendirildi" },
       { id: "LOG-1003", zaman: "2027-10-14T07:52", tur: "Veri kalitesi", hasta: "—", servis: "H1-DAH-03", rol: "Sistem", kisi: "Kalite kuralı", detay: "6 vital kaydı vardiya sonunda toplu girildi (gecikme > 4 sa)" },
       { id: "LOG-1004", zaman: "2027-10-14T08:05", tur: "Karantina", hasta: "hst_—", servis: "H1-DAH-03", rol: "Sistem", kisi: "Kalite kuralı", detay: "Potasyum sonucu birimsiz geldi; skora alınmadı" },
+      { id: "LOG-1005", zaman: SIM, tur: "Bildirim gönderildi", hasta: P03 ? P03.takma_id : "—", servis: "H1-DAH-03", rol: "Sistem", kisi: "Nöbetçi", detay: "Risk eşiği aştı (Yatak 3) · sorumlu hemşireye mobil bildirim · yanıt penceresi 30 dk" },
     ],
     itirazlar: [
       { id: "GB-207", tur: "Veri hatalı", kaynak: "Hemşire", servis: "H1-DAH-03", hasta: "Yatak 16", aciklama: "Nabız 300 olarak girilmiş; monitörde 100. Giriş hatası.", kime: "Klinik veri gözetmeni", durum: "İncelemede", sla: "2 iş günü", zaman: "2027-10-14T06:40" },
