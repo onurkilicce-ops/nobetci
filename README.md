@@ -45,20 +45,34 @@ Sunum öncesi demo durumunu temizlemek için giriş ekranındaki **Demo verisini
 | 6 | Hasta ve yakını bilgilendirme, KVKK başvurusu | `#/hasta-bilgi` | herkes |
 | 7 | Model kartı, veri kaynakları, eşik geçmişi | `#/model-karti` | hemşire, hekim, kalite |
 | 8 | Denetim kaydı | `#/kayitlar` | kalite yöneticisi |
+| 9 | Eşik yönetimi ve etki raporu | `#/esik` | kalite yöneticisi (teknik sorumlu + Klinik Direktör adımları) |
 
-Rolün göremediği bir ekrana gidilirse "erişiminiz yok" sayfası çıkar; bu, Yönetişim Dosyası Bölüm 6'daki erişim kurallarının (ABAC) gösterimidir.
+Erişim iki düzeyde kontrol edilir (Yönetişim Dosyası Bölüm 6):
+
+- **Ekran düzeyi (rol):** Rolün göremediği bir ekrana gidilirse "erişiminiz yok" sayfası çıkar.
+- **Hasta düzeyi (ABAC):** Rol yetmez; servis ataması, vardiya ve tedavi ilişkisi de kontrol edilir. Panodaki "Başka servisten hasta aç" kartındaki H1-DAH-04 Yatak 22'yi hemşire açamaz (servis ataması farklı), nöbetçi hekim açabilir. Hemşire gerekçe yazarak **acil erişim (break-glass)** açabilir; bu erişim kayda yazılır ve KVKK irtibat kişisine raporlanacağı belirtilir.
 
 Ekranların yönetişim kararlarıyla eşleşmesi: [`docs/yonetisim-ekran-eslemesi.md`](docs/yonetisim-ekran-eslemesi.md)
 Ana senaryodaki kullanıcı yolculuğu: [`docs/ekran-akisi.md`](docs/ekran-akisi.md)
 
-## Sunum için demo akışı (yaklaşık 4 dakika)
+## Sunum için demo akışı
 
-1. **Hemşire** rolüyle girin ve YZ bildirimini okuyun. Servis panosunda Yatak 3 en üsttedir.
-2. Yatak 3'ü açın. "Neden bu sonuç?" paneli, veri tazeliği tablosu ve 24 saatlik eğilim görünür.
+**Kısa akış (yaklaşık 4 dakika):**
+
+1. **Hemşire** rolüyle girin ve YZ bildirimini okuyun. Servis panosunda Yatak 3 en üsttedir; durum "yanıt bekleniyor (30 dk)".
+2. Yatak 3'ü açın. "Neden bu sonuç?" paneli, veri tazeliği tablosu, 24 saatlik eğilim ve yanıt penceresi görünür.
 3. **Mobil bildirim görünümü**ne geçin. Kilit ekranında yalnızca baş harfler var. Yanıtı gerekçesiz kaydetmeyi deneyin: sistem izin vermez.
-4. Panoya dönün: Yatak 12 (bayat veri, skor yok), Yatak 5 ve 9 (kapsam dışı), Yatak 16 (nabız 300, skora alınmadı), Yatak 15 (birimsiz potasyum, karantinada).
+4. Panoya dönün: Yatak 12 (bayat veri, skor yok), Yatak 17 (solunum sayısı girilmemiş), Yatak 5 ve 9 (kapsam dışı), Yatak 16 (nabız 300, skora alınmadı), Yatak 15 (birimsiz potasyum, karantinada).
 5. **Kalite yöneticisi** rolüyle girin. İzleme panelinde adillik ihlali (18–44 yaş), laktat kayması ve alarm yükü ihlali görünür. **Güvenli moda geç** düğmesiyle modeli kapatın, sonra hemşire rolünde panonun NEWS2'ye göre sıralandığını gösterin.
 6. **Hasta / yakını** ekranında aydınlatma metnini ve başvuru formunu gösterin.
+
+**Ek sahneler (zaman kalırsa ya da soru gelirse):**
+
+- **Eksik vital:** Yatak 17'yi açın. Risk %13 görünür ama belirsizlik aralığı %9–35'tir ve bildirim eşiğini geçer. "Eksik değer normal değer değildir" kartı, solunum sayısı ölçülünce riskin hangi aralığa düşeceğini gösterir.
+- **ABAC ve acil erişim:** Hemşire rolünde panodaki "H1-DAH-04 · Yatak 22" düğmesine basın. Hangi kuralın sağlanmadığı görünür. Gerekçeyle acil erişim açın; hasta ekranında kırmızı uyarı şeridi çıkar. Sonra hekim rolüyle aynı hastayı açın: nöbetçi hekim olduğu için kurallara uygundur.
+- **Yanıtsız uyarı:** Mobil bildirim ekranında "30 dakika ileri sar" düğmesine basın. Panoda Yatak 3 "yanıtsız · sistem sinyali" olur; kayıtta kişi alanı boştur.
+- **Eşik yönetimi:** Kalite rolünde *Eşik yönetimi* ekranında eşiği %20'ye çekin: alarm bütçesi aşılır ve Klinik Direktör onayı kilitlenir. %35'i önerip onaylayın: pano ve model kartı yeni eşiği kullanır. Hiçbir eşiğin adillik ölçütünü bütçeyle birlikte sağlamadığını gösterin.
+- **Sessiz hata:** İzleme panelinde "vital akışını kes" ve "60 dakikaya ilerlet" düğmeleri: önce tüm ekranlarda kırmızı uyarı, sonra otomatik güvenli mod ve S1 olayı.
 
 ## Dosya yapısı
 
@@ -88,6 +102,7 @@ Her bulgu için parça parça bir puan tablosu vardır (ör. solunum sayısı 21
 Yönetişim kuralları skordan önce uygulanır:
 
 - 18 yaş altı ve gebe hastalarda skor üretilmez (kapsam dışı).
+- Girilmemiş ya da geçersiz bir temel vital normal sayılmaz: nokta tahmine girmez, eksik bilgi olarak listelenir, olası en kötü katkısı belirsizlik aralığının üst sınırına eklenir ve hasta panoda öne alınır.
 - Palyatif bakım kararı olan hastalarda bildirim kapalıdır.
 - Son vital 6 saatten eskiyse skor yerine "ölçüm gerekiyor" gösterilir.
 - Fizyolojik aralık dışındaki değerler (ör. nabız 300) skora alınmaz ve kontrol uyarısı çıkar.
@@ -104,18 +119,21 @@ Hiçbir gerçek kişi verisi kullanılmadı. Veri, `scripts/sentetik_veri_uret.p
 python3 scripts/sentetik_veri_uret.py
 ```
 
-- **Senaryo hastaları (11 kişi):** Her biri Yönetişim Dosyası'ndaki bir kararı göstermek için elle tanımlandı: kötüleşen hasta, bayat veri, gebe ve 18 yaş altı hasta, palyatif bakım, eksik laboratuvar, birimi tanımsız sonuç, imkânsız nabız değeri, ileri yaş.
+- **Senaryo hastaları (12 kişi):** Her biri Yönetişim Dosyası'ndaki bir kararı göstermek için elle tanımlandı: kötüleşen hasta, bayat veri, gebe ve 18 yaş altı hasta, palyatif bakım, eksik laboratuvar, birimi tanımsız sonuç, imkânsız nabız değeri, ileri yaş, girilmemiş solunum sayısı (Yatak 17).
+- **Komşu servis hastası (1 kişi):** H1-DAH-04 Yatak 22, ABAC reddini ve acil erişimi göstermek için. Öyküsü GB-198 itirazındaki KOAH hastasıyla aynıdır.
+- **Sonradan eklenen hastalar:** Yatak 17 ve Yatak 22, rastgele sayı sırası bozulmasın diye dolgu hastalardan sonra üretilir; böylece önceki hastaların verisi birebir aynı kalır.
 - **Dolgu hastalar (5 kişi):** Stabil vital bulgularla rastgele üretildi. Yaş dört gruptan (18–44, 45–64, 65–79, 80+) seçilir.
 - **Gece toplu giriş:** Bazı gece ölçümlerinin giriş zamanı vardiya sonuna (07:50) ayarlandı; vakadaki "gece girişleri gecikmeli" sorununu gösterir.
 - **İsimler:** Yaygın Türkçe ad ve soyadlarından rastgele birleştirildi. Aynı serviste iki hastanın aynı adı taşımaması sağlandı.
-- **İzleme paneli verileri:** Haftalık PPV, duyarlılık, kayma (PSI) ve alt grup duyarlılığı değerleri, panelin eşik ihlallerini nasıl gösterdiğini sergilemek için elle seçilmiş sentetik değerlerdir.
+- **İzleme paneli verileri:** Haftalık PPV, duyarlılık, kayma (PSI), alt grup duyarlılığı, 30 dakika içinde yanıt oranı ve eşik etki tablosu (`izleme.esik_etki`), panelin eşik ihlallerini nasıl gösterdiğini sergilemek için elle seçilmiş sentetik değerlerdir.
 
-**Temsil kontrolü:** Betik sonunda yaş aralığı ve cinsiyet dağılımı yazdırılır. İlk sürümde cinsiyet rastgele seçiliyordu ve 16 hastanın 11'i erkek çıktı. Senaryo hastaları erkek ağırlıklı olduğu için dolgu hastaların cinsiyeti dengelendi (son dağılım: 9 kadın, 7 erkek). Sentetik veride de temsil sorunu olabileceğini bu yüzden açıkça kontrol ediyoruz.
+**Temsil kontrolü:** Betik sonunda yaş aralığı ve cinsiyet dağılımı yazdırılır. İlk sürümde cinsiyet rastgele seçiliyordu ve 16 hastanın 11'i erkek çıktı. Senaryo hastaları erkek ağırlıklı olduğu için dolgu hastaların cinsiyeti dengelendi (servisteki 17 hastanın son dağılımı: 9 kadın, 8 erkek). Sentetik veride de temsil sorunu olabileceğini bu yüzden açıkça kontrol ediyoruz.
 
 ## Bilinen sınırlamalar
 
 - Yönetişim Dosyası 8 laboratuvar testi öngörür; prototip sadeleştirme için yalnızca laktat, kreatinin ve lökositi skora katar (potasyum ve CRP ekranda bilgi olarak görünür).
-- Gerçek kimlik doğrulama yoktur; rol seçimi yalnızca gösterim içindir.
+- Gerçek kimlik doğrulama yoktur; rol seçimi yalnızca gösterim içindir. Eşik yönetiminde teknik sorumlu ve Klinik Direktör adımları aynı kalite rolünde gösterilir; gerçekte iki ayrı kişi ve oturumdur.
+- "30 dakika ileri sar" ve "vital akışını kes" düğmeleri demo içindir; simülasyon saati değişmez.
 - Simülasyon saati 14.10.2027 09:10'a sabitlenmiştir; süreler bu ana göre hesaplanır.
 - Durum yalnızca kullanılan tarayıcıda tutulur; iki kişi aynı veriyi paylaşmaz.
 - Masaüstü ekranlar için tasarlandı; mobil bildirim ekranı telefon çerçevesi içinde gösterilir.

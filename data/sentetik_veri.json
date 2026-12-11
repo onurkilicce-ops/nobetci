@@ -70,6 +70,7 @@
     {
       "id": "P01",
       "takma_id": "hst_4f2c71e45e",
+      "servis": "H1-DAH-03",
       "yatak": 1,
       "ad": "Nur",
       "soyad": "Demir",
@@ -150,6 +151,7 @@
     {
       "id": "P02",
       "takma_id": "hst_c968b6c898",
+      "servis": "H1-DAH-03",
       "yatak": 2,
       "ad": "Zeynep",
       "soyad": "Demir",
@@ -230,6 +232,7 @@
     {
       "id": "P03",
       "takma_id": "hst_ac5c5b5892",
+      "servis": "H1-DAH-03",
       "yatak": 3,
       "ad": "Mehmet",
       "soyad": "Kaya",
@@ -370,6 +373,7 @@
     {
       "id": "P04",
       "takma_id": "hst_488df94540",
+      "servis": "H1-DAH-03",
       "yatak": 4,
       "ad": "Ayşe",
       "soyad": "Öztürk",
@@ -450,6 +454,7 @@
     {
       "id": "P05",
       "takma_id": "hst_5822d2f761",
+      "servis": "H1-DAH-03",
       "yatak": 5,
       "ad": "Fatma",
       "soyad": "Kurt",
@@ -506,6 +511,7 @@
     {
       "id": "P06",
       "takma_id": "hst_c32d826ca6",
+      "servis": "H1-DAH-03",
       "yatak": 6,
       "ad": "Emre",
       "soyad": "Doğan",
@@ -562,6 +568,7 @@
     {
       "id": "P07",
       "takma_id": "hst_8d75ab7cec",
+      "servis": "H1-DAH-03",
       "yatak": 7,
       "ad": "Fatma",
       "soyad": "Çelik",
@@ -666,6 +673,7 @@
     {
       "id": "P08",
       "takma_id": "hst_6edbfe8ba3",
+      "servis": "H1-DAH-03",
       "yatak": 8,
       "ad": "Merve",
       "soyad": "Kurt",
@@ -746,6 +754,7 @@
     {
       "id": "P09",
       "takma_id": "hst_2034ae0400",
+      "servis": "H1-DAH-03",
       "yatak": 9,
       "ad": "Can",
       "soyad": "Aslan",
@@ -802,6 +811,7 @@
     {
       "id": "P10",
       "takma_id": "hst_c814fb2b0d",
+      "servis": "H1-DAH-03",
       "yatak": 10,
       "ad": "Burak",
       "soyad": "Öztürk",
@@ -882,6 +892,7 @@
     {
       "id": "P11",
       "takma_id": "hst_8d20e140c6",
+      "servis": "H1-DAH-03",
       "yatak": 11,
       "ad": "Ahmet",
       "soyad": "Şahin",
@@ -925,6 +936,7 @@
     {
       "id": "P12",
       "takma_id": "hst_a361af838d",
+      "servis": "H1-DAH-03",
       "yatak": 12,
       "ad": "Burak",
       "soyad": "Koç",
@@ -1005,6 +1017,7 @@
     {
       "id": "P13",
       "takma_id": "hst_d30ee6cccf",
+      "servis": "H1-DAH-03",
       "yatak": 13,
       "ad": "Derya",
       "soyad": "Doğan",
@@ -1085,6 +1098,7 @@
     {
       "id": "P14",
       "takma_id": "hst_9cfe6ce5f8",
+      "servis": "H1-DAH-03",
       "yatak": 14,
       "ad": "Emine",
       "soyad": "Doğan",
@@ -1140,6 +1154,7 @@
     {
       "id": "P15",
       "takma_id": "hst_846b7329fd",
+      "servis": "H1-DAH-03",
       "yatak": 15,
       "ad": "Mehmet",
       "soyad": "Arslan",
@@ -1208,6 +1223,7 @@
     {
       "id": "P16",
       "takma_id": "hst_48d8b7d06e",
+      "servis": "H1-DAH-03",
       "yatak": 16,
       "ad": "Hatice",
       "soyad": "Arslan",
@@ -1272,6 +1288,206 @@
         }
       ],
       "senaryo": "İmkânsız değer: nabız 300 /dk, kontrol uyarısı"
+    },
+    {
+      "id": "P17",
+      "takma_id": "hst_155c671cff",
+      "servis": "H1-DAH-03",
+      "yatak": 17,
+      "ad": "Kerem",
+      "soyad": "Yılmaz",
+      "yas": 68,
+      "cinsiyet": "E",
+      "uyruk": "TC",
+      "gebe": false,
+      "palyatif": false,
+      "yatis_nedeni": "Kronik böbrek hastalığı, sıvı yüklenmesi",
+      "yatis": "2027-10-12T09:10",
+      "hemsire": "HMS-02",
+      "vitals": [
+        {
+          "olcum": "2027-10-13T14:10",
+          "giris": "2027-10-13T14:25",
+          "rr": 18,
+          "spo2": 96,
+          "o2": false,
+          "sbp": 142,
+          "hr": 84,
+          "ates": 36.9,
+          "avpu": "A",
+          "giren": "hemşire"
+        },
+        {
+          "olcum": "2027-10-13T20:10",
+          "giris": "2027-10-13T20:23",
+          "rr": 19,
+          "spo2": 95,
+          "o2": false,
+          "sbp": 136,
+          "hr": 90,
+          "ates": 37.0,
+          "avpu": "A",
+          "giren": "hemşire"
+        },
+        {
+          "olcum": "2027-10-14T02:10",
+          "giris": "2027-10-14T02:23",
+          "rr": 22,
+          "spo2": 94,
+          "o2": true,
+          "sbp": 128,
+          "hr": 96,
+          "ates": 37.2,
+          "avpu": "A",
+          "giren": "hemşire"
+        },
+        {
+          "olcum": "2027-10-14T07:10",
+          "giris": "2027-10-14T07:13",
+          "rr": null,
+          "spo2": 93,
+          "o2": true,
+          "sbp": 122,
+          "hr": 102,
+          "ates": 37.3,
+          "avpu": "A",
+          "giren": "hemşire"
+        }
+      ],
+      "labs": [
+        {
+          "test": "kreatinin",
+          "ad": "Kreatinin",
+          "loinc": "2160-0",
+          "ham_deger": 3.1,
+          "ham_birim": "mg/dL",
+          "olcum": "2027-10-14T04:10",
+          "kaynak": "H1-LIS",
+          "deger": 274.0,
+          "birim": "µmol/L",
+          "durum": "dönüştürüldü"
+        },
+        {
+          "test": "lokosit",
+          "ad": "Lökosit",
+          "loinc": "6690-2",
+          "ham_deger": 9.8,
+          "ham_birim": "10³/µL",
+          "olcum": "2027-10-14T04:10",
+          "kaynak": "H1-LIS",
+          "deger": 9.8,
+          "birim": "10³/µL",
+          "durum": "kabul"
+        },
+        {
+          "test": "potasyum",
+          "ad": "Potasyum",
+          "loinc": "2823-3",
+          "ham_deger": 5.6,
+          "ham_birim": "mmol/L",
+          "olcum": "2027-10-14T04:10",
+          "kaynak": "H1-LIS",
+          "deger": 5.6,
+          "birim": "mmol/L",
+          "durum": "kabul"
+        }
+      ],
+      "senaryo": "Eksik vital: son ölçümde solunum sayısı girilmemiş"
+    }
+  ],
+  "diger_servis_hastalar": [
+    {
+      "id": "P22",
+      "takma_id": "hst_0f600c2394",
+      "servis": "H1-DAH-04",
+      "yatak": 22,
+      "ad": "Hasan",
+      "soyad": "Aydın",
+      "yas": 72,
+      "cinsiyet": "E",
+      "uyruk": "TC",
+      "gebe": false,
+      "palyatif": false,
+      "yatis_nedeni": "KOAH alevlenmesi",
+      "yatis": "2027-10-12T09:10",
+      "hemsire": "HMS-11",
+      "vitals": [
+        {
+          "olcum": "2027-10-13T19:10",
+          "giris": "2027-10-13T19:28",
+          "rr": 21,
+          "spo2": 90,
+          "o2": true,
+          "sbp": 132,
+          "hr": 92,
+          "ates": 37.1,
+          "avpu": "A",
+          "giren": "hemşire"
+        },
+        {
+          "olcum": "2027-10-14T01:10",
+          "giris": "2027-10-14T01:25",
+          "rr": 22,
+          "spo2": 89,
+          "o2": true,
+          "sbp": 128,
+          "hr": 96,
+          "ates": 37.2,
+          "avpu": "A",
+          "giren": "hemşire"
+        },
+        {
+          "olcum": "2027-10-14T07:10",
+          "giris": "2027-10-14T07:16",
+          "rr": 22,
+          "spo2": 89,
+          "o2": true,
+          "sbp": 126,
+          "hr": 98,
+          "ates": 37.3,
+          "avpu": "A",
+          "giren": "hemşire"
+        }
+      ],
+      "labs": [
+        {
+          "test": "laktat",
+          "ad": "Laktat",
+          "loinc": "2524-7",
+          "ham_deger": 1.3,
+          "ham_birim": "mmol/L",
+          "olcum": "2027-10-14T03:10",
+          "kaynak": "H1-LIS",
+          "deger": 1.3,
+          "birim": "mmol/L",
+          "durum": "kabul"
+        },
+        {
+          "test": "kreatinin",
+          "ad": "Kreatinin",
+          "loinc": "2160-0",
+          "ham_deger": 92,
+          "ham_birim": "µmol/L",
+          "olcum": "2027-10-14T03:10",
+          "kaynak": "H1-LIS",
+          "deger": 92,
+          "birim": "µmol/L",
+          "durum": "kabul"
+        },
+        {
+          "test": "lokosit",
+          "ad": "Lökosit",
+          "loinc": "6690-2",
+          "ham_deger": 9.1,
+          "ham_birim": "10³/µL",
+          "olcum": "2027-10-14T03:10",
+          "kaynak": "H1-LIS",
+          "deger": 9.1,
+          "birim": "10³/µL",
+          "durum": "kabul"
+        }
+      ],
+      "senaryo": "Komşu servis hastası: ABAC reddi ve acil erişim"
     }
   ],
   "izleme": {
@@ -1549,6 +1765,38 @@
         "sorumlu": "Bilgi İşlem"
       }
     ],
+    "yanit_penceresi": [
+      {
+        "servis": "H1-DAH-03",
+        "oran": 0.91,
+        "medyan_dk": 12
+      },
+      {
+        "servis": "H1-DAH-04",
+        "oran": 0.88,
+        "medyan_dk": 14
+      },
+      {
+        "servis": "H1-GCR-02",
+        "oran": 0.94,
+        "medyan_dk": 9
+      },
+      {
+        "servis": "H2-DAH-01",
+        "oran": 0.72,
+        "medyan_dk": 24
+      },
+      {
+        "servis": "H2-KRD-01",
+        "oran": 0.84,
+        "medyan_dk": 17
+      },
+      {
+        "servis": "H2-GCR-01",
+        "oran": 0.9,
+        "medyan_dk": 11
+      }
+    ],
     "gecersiz_kilma": [
       {
         "neden": "Klinik tablo biliniyor, plan var",
@@ -1602,6 +1850,88 @@
         "surum": "v1.0",
         "degisiklik": "Bildirim tekrar süresi 2 sa → 4 sa",
         "onay": "Klinik Direktör, kurul 09/2027"
+      }
+    ],
+    "esik_etki": [
+      {
+        "esik": 0.15,
+        "bildirim": 3.9,
+        "ppv": 0.12,
+        "duyarlilik": 0.84,
+        "news2_duyarlilik": 0.76,
+        "alt_grup_fark": 5
+      },
+      {
+        "esik": 0.2,
+        "bildirim": 2.9,
+        "ppv": 0.15,
+        "duyarlilik": 0.78,
+        "news2_duyarlilik": 0.69,
+        "alt_grup_fark": 6
+      },
+      {
+        "esik": 0.25,
+        "bildirim": 2.1,
+        "ppv": 0.18,
+        "duyarlilik": 0.72,
+        "news2_duyarlilik": 0.63,
+        "alt_grup_fark": 7
+      },
+      {
+        "esik": 0.3,
+        "bildirim": 1.6,
+        "ppv": 0.2,
+        "duyarlilik": 0.66,
+        "news2_duyarlilik": 0.57,
+        "alt_grup_fark": 8
+      },
+      {
+        "esik": 0.35,
+        "bildirim": 1.2,
+        "ppv": 0.23,
+        "duyarlilik": 0.6,
+        "news2_duyarlilik": 0.51,
+        "alt_grup_fark": 9
+      },
+      {
+        "esik": 0.4,
+        "bildirim": 0.9,
+        "ppv": 0.26,
+        "duyarlilik": 0.54,
+        "news2_duyarlilik": 0.45,
+        "alt_grup_fark": 10
+      },
+      {
+        "esik": 0.45,
+        "bildirim": 0.75,
+        "ppv": 0.28,
+        "duyarlilik": 0.48,
+        "news2_duyarlilik": 0.4,
+        "alt_grup_fark": 11
+      },
+      {
+        "esik": 0.5,
+        "bildirim": 0.6,
+        "ppv": 0.31,
+        "duyarlilik": 0.43,
+        "news2_duyarlilik": 0.35,
+        "alt_grup_fark": 12
+      },
+      {
+        "esik": 0.55,
+        "bildirim": 0.5,
+        "ppv": 0.33,
+        "duyarlilik": 0.38,
+        "news2_duyarlilik": 0.31,
+        "alt_grup_fark": 13
+      },
+      {
+        "esik": 0.6,
+        "bildirim": 0.4,
+        "ppv": 0.36,
+        "duyarlilik": 0.33,
+        "news2_duyarlilik": 0.27,
+        "alt_grup_fark": 14
       }
     ]
   }

@@ -52,6 +52,7 @@ p { margin: 0 0 .6rem; }
 
 .banner { padding: .6rem 1.2rem; font-size: .9rem; display: flex; gap: .6rem; align-items: center; }
 .banner.safe { background: var(--warning-weak); color: #6b3f00; border-bottom: 1px solid #f0d199; font-weight: 600; }
+.banner.flow { background: var(--critical-weak); color: #7c1d1c; border-bottom: 1px solid #f3c2c2; font-weight: 600; }
 .banner.synthetic { background: var(--neutral-weak); color: var(--text-2); font-size: .78rem; padding: .3rem 1.2rem; }
 
 main { flex: 1; width: 100%; max-width: 1240px; margin: 0 auto; padding: 1.2rem; }

@@ -15,9 +15,17 @@ flowchart TD
     D -->|Yatak 3: risk %86| E[Hasta detayı<br/>Neden bu sonuç? · veri kaynağı ve tazelik]
     D -->|Yatak 12: veri 7,5 sa eski| D2[Skor yok: ölçüm gerekiyor]
     D -->|Yatak 5 / 9| D3[Kapsam dışı: yalnızca NEWS2]
+    D -->|Yatak 17: solunum girilmedi| D4[Eksik vital: ölçümü tamamlayın<br/>ölçülürse risk aralıkları]
+    D -->|H1-DAH-04 Yatak 22| AB{ABAC: servis ataması,<br/>vardiya, tedavi ilişkisi}
+    AB -->|Hekim: nöbetçi| E
+    AB -->|Hemşire: atama farklı| BG[Ret + acil erişim<br/>gerekçe zorunlu]
+    BG -->|Acil erişim açıldı| E
+    BG --> R
 
     E --> F[Mobil bildirim<br/>kilit ekranında yalnızca baş harfler]
-    F --> G[Bildirim detayı<br/>ilk 3 neden · bu bir öneridir]
+    F --> G[Bildirim detayı<br/>ilk 3 neden · bu bir öneridir<br/>yanıt penceresi 30 dk]
+    G -->|30 dk yanıt yok| YS[Panoda: yanıtsız · sistem sinyali<br/>kayıtta kişi alanı boş]
+    YS --> R
     G --> H{Hemşirenin yanıtı}
     H -->|Aksiyon aldım| I[Aksiyon seçimi zorunlu]
     H -->|Klinik olarak uygun değil| J[Neden + açıklama zorunlu<br/>skor geçersiz kılınır]
@@ -30,6 +38,12 @@ flowchart TD
     R --> K
     K -->|Adillik / PPV / kayma eşiği aşıldı| O[Olay kaydı S1–S3]
     K -->|S1 olayı| S[Güvenli mod<br/>model kapalı, yalnızca NEWS2]
+    K -->|Veri akışı 30 dk yok| VA[Tüm ekranlarda uyarı şeridi]
+    VA -->|60 dk| S
+    K -->|Alarm yükü bütçe üstünde| ES[Eşik yönetimi<br/>etki raporu]
+    ES -->|Bütçe içinde| KD[Klinik Direktör onayı]
+    ES -->|Bütçe aşılıyor| ESR[Onay kilitli:<br/>bütçe kurulun kısıtı]
+    KD --> D
     S --> D
 
     P --> Q[KVKK m.11 başvurusu<br/>KVKK irtibat kişisi · 30 gün]
@@ -45,3 +59,7 @@ flowchart TD
 | Rol, yetkisi olmayan ekrana gider | "Erişiminiz yok" sayfası ve kayıt | Bölüm 6, ABAC |
 | Güvenli mod açılır | Tüm ekranlarda banner; pano NEWS2'ye göre sıralanır; bildirim NEWS2 ≥ 7 kuralına döner | Bölüm 5 ve 8 |
 | Kalite yöneticisi kişi kimliklerini görmek ister | Olay numarası ve gerekçe istenir; bu erişim de kaydedilir | Bölüm 5, kayıt politikası |
+| Hemşire başka servisin hastasını açar | ABAC reddi ve sağlanmayan kural; gerekçeli acil erişim açılabilir, kayda yazılır | Bölüm 6, ABAC ve break-glass |
+| Bildirim 30 dakikada yanıtlanmaz | Panoda "yanıtsız · sistem sinyali"; kayıtta kişi alanı boş; izleme panelinde servis düzeyi oran | Bölüm 4 (iş sözlüğü), Bölüm 5 |
+| Vital akışı 30 / 60 dakika kesilir | 30 dk'da tüm ekranlarda uyarı; 60 dk'da otomatik güvenli mod ve S1 olayı | Bölüm 8, izleme ve olay yönetimi |
+| Eşik değiştirilmek istenir | Etki raporu → Klinik Direktör onayı; bütçeyi aşan eşik onaylanamaz | Bölüm 5, RACI faaliyet 1 |

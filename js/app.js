@@ -21,7 +21,7 @@
   }
   const yuzde = v => Math.round(v * 100) + "%";
   const basHarf = h => `${h.ad[0]}. ${h.soyad[0]}.`;
-  const hastaBul = id => D.hastalar.find(h => h.id === id);
+  const hastaBul = id => D.hastalar.concat(D.diger_servis_hastalar || []).find(h => h.id === id);
 
   function toast(msg) {
     const t = document.createElement("div");
@@ -46,12 +46,31 @@
   function siraAnahtari({ s }) {
     if (s.durum === "skor" && s.seviye === "yuksek") return 0 + (1 - s.risk);
     if (s.durum === "bayat") return 1.5;
+    // Eksik vital normal vital değildir: ölçümü tamamlanmamış hasta, düşük riskli
+    // hastaların arasında kaybolmaz; "ölçüm gerekiyor" satırlarının hemen altında durur.
+    if (s.durum === "skor" && s.eksikVital.length) return 1.6 + (1 - s.risk) / 10;
     if (s.durum === "skor" && s.seviye === "orta") return 2 + (1 - s.risk);
     if (s.durum === "skor") return 3 + (1 - s.risk);
     if (s.durum === "palyatif") return 5;
     return 6;
   }
-  function seviyeRozeti(s, yanit) {
+  // ---------- Yanıt penceresi (iş sözlüğü: "Uyarı yanıtı", 30 dk) ----------
+  // Yanıtsızlık suç değil sistem sinyalidir: servis düzeyinde sayılır, kişiye atfedilmez.
+  const YANIT_PENCERESI_DK = 30;
+  const dkArasi = (a, b) => (new Date(b) - new Date(a)) / 60000;
+  function yanitDurumu(h) {
+    const st = S.get(), b = st.bildirimler[h.id];
+    if (!b) return null;
+    const bitis = new Date(new Date(b.zaman).getTime() + YANIT_PENCERESI_DK * 60000);
+    const bitisSaat = `${String(bitis.getHours()).padStart(2, "0")}:${String(bitis.getMinutes()).padStart(2, "0")}`;
+    const yanit = st.yanitlar[h.id];
+    if (yanit) return { durum: "yanitlandi", pencereDisi: !!yanit.pencereDisi, bitisSaat };
+    const gecen = st.yanitsizDemo ? YANIT_PENCERESI_DK + 5 : dkArasi(b.zaman, SIM);
+    if (gecen > YANIT_PENCERESI_DK) return { durum: "yanitsiz", gecen, bitisSaat };
+    return { durum: "bekliyor", kalan: YANIT_PENCERESI_DK - gecen, bitisSaat };
+  }
+
+  function seviyeRozeti(s, yanit, h) {
     if (S.get().guvenliMod && s.durum === "skor") {
       const n = s.news2 ? s.news2.toplam : 0;
       if (n >= 7) return `<span class="badge high"><span class="ico">▲</span>NEWS2 acil yanıt</span>`;
@@ -60,7 +79,15 @@
     }
     switch (s.durum) {
       case "skor":
-        if (s.seviye === "yuksek") return `<span class="badge high"><span class="ico">▲</span>Yüksek${yanit ? " · yanıtlandı" : " · bildirim gönderildi"}</span>`;
+        if (s.seviye === "yuksek") {
+          const yd = h ? yanitDurumu(h) : null;
+          if (yd && yd.durum === "bekliyor") return `<span class="badge high"><span class="ico">▲</span>Yüksek · yanıt bekleniyor (${Math.round(yd.kalan)} dk)</span>`;
+          if (yd && yd.durum === "yanitsiz") return `<span class="badge high"><span class="ico">▲</span>Yüksek · yanıtsız ${Math.round(yd.gecen)} dk</span><div class="small muted">sistem sinyali · kişiye atfedilmez</div>`;
+          if (yd && yd.durum === "yanitlandi" && yd.pencereDisi) return `<span class="badge high"><span class="ico">▲</span>Yüksek · yanıtlandı (30 dk sonrası)</span>`;
+          return `<span class="badge high"><span class="ico">▲</span>Yüksek${yanit ? " · yanıtlandı" : " · bildirim gönderildi"}</span>`;
+        }
+        if (s.eksikVital.some(e => e.neden === "geçersiz değer")) return `<span class="badge neutral"><span class="ico">⚠</span>Vital değeri kontrol edin</span>`;
+        if (s.eksikVital.length) return `<span class="badge neutral"><span class="ico">◌</span>Eksik vital · ölçümü tamamlayın</span>`;
         if (s.seviye === "orta") return `<span class="badge mid"><span class="ico">◆</span>İzle</span>`;
         return `<span class="badge low"><span class="ico">●</span>Düşük</span>`;
       case "bayat": return `<span class="badge neutral"><span class="ico">⏱</span>Ölçüm gerekiyor</span>`;
@@ -85,7 +112,7 @@
 
   // ---------- Üst çubuk ve bannerlar ----------
   const NAV = [
-    ["pano", "Servis panosu"], ["izleme", "İzleme"], ["itiraz", "Geri bildirim"],
+    ["pano", "Servis panosu"], ["izleme", "İzleme"], ["esik", "Eşik yönetimi"], ["itiraz", "Geri bildirim"],
     ["kayitlar", "Denetim kaydı"], ["model-karti", "Model kartı"], ["hasta-bilgi", "Hasta bilgisi"],
   ];
   function ustCubuk(rota) {
@@ -106,6 +133,7 @@
 
     let ban = "";
     if (st.guvenliMod && st.rol && st.rol !== "hasta") ban += `<div class="banner safe" role="status">⚠ Güvenli mod: Model devre dışı — yalnızca NEWS2 gösteriliyor. Bildirimler NEWS2 ≥ 7 kuralıyla gönderilir. Neden: ${esc(st.guvenliModNedeni || "—")}</div>`;
+    if (st.kesinti && st.rol && st.rol !== "hasta") ban += `<div class="banner flow" role="alert">⚠ Veri akışı gecikmeli: ${esc(st.kesinti.kaynak)} ${st.kesinti.dk} dakikadır veri göndermiyor. Ekrandaki skorlar son gelen veriye göredir; ${st.kesinti.dk >= 60 ? "sistem güvenli moda geçti." : "60 dakikada sistem kendiliğinden güvenli moda geçer."}</div>`;
     ban += `<div class="banner synthetic">Tüm hasta verileri sentetiktir · Skor eğitilmiş bir model değil, açıkça yazılmış kurallarla üretilir (${esc(M.MODEL_SURUM)}).</div>`;
     $("#banners").innerHTML = ban;
   }
@@ -162,8 +190,9 @@
           <li><strong>Hemşire</strong> olarak girin, YZ bildirimini okuyun → servis panosunda Yatak 3 en üstte.</li>
           <li>Yatak 3'ü açın → "Neden bu sonuç?" panelini, verinin tazeliğini ve gece toplu giriş uyarısını gösterin.</li>
           <li>Mobil bildirim görünümüne geçin → kilit ekranında yalnızca baş harfler; yanıtı gerekçeyle kaydedin.</li>
-          <li>Panoda Yatak 12 (bayat veri), Yatak 5 (kapsam dışı) ve Yatak 16 (imkânsız değer) satırlarını gösterin.</li>
-          <li><strong>Kalite yöneticisi</strong> olarak girin → adillik ihlali, laktat kayması ve güvenli moda geçiş.</li>
+          <li>Panoda Yatak 12 (bayat veri), Yatak 17 (eksik vital), Yatak 5 (kapsam dışı) ve Yatak 16 (imkânsız değer) satırlarını gösterin.</li>
+          <li>Panodaki "H1-DAH-04 · Yatak 22" düğmesiyle başka servisin hastasını açmayı deneyin → ABAC reddi ve gerekçeli acil erişim.</li>
+          <li><strong>Kalite yöneticisi</strong> olarak girin → adillik ihlali, laktat kayması, veri akışı kesintisi ve güvenli mod; <em>Eşik yönetimi</em>nde etki raporu ve Klinik Direktör onayı.</li>
           <li><strong>Hasta / yakını</strong> ekranında aydınlatma ve başvuru akışını gösterin.</li>
         </ol>
         <div class="row" style="margin-top:.6rem"><button class="btn" id="sifirla">Demo verisini sıfırla</button></div>
@@ -177,7 +206,7 @@
       const hedef = { hemsire: "pano", hekim: "pano", kalite: "izleme", hasta: "hasta-bilgi" }[rol];
       location.hash = "#/" + hedef;
     }));
-    $("#sifirla").addEventListener("click", () => { S.sifirla(); toast("Demo verisi sıfırlandı."); yonlendir(); });
+    $("#sifirla").addEventListener("click", () => { S.sifirla(); esikSecim = null; esikGerekce = ""; toast("Demo verisi sıfırlandı."); yonlendir(); });
   }
 
   // =====================================================================
@@ -209,6 +238,8 @@
       const gecmis = M.gecmis(h, SIM).map(g => g.risk).filter(v => v != null);
       const tazelikUyari = s.girisGecikmesiDk > 240 ? `<div class="small" style="color:var(--warning)">⚠ toplu giriş: ${sure(s.girisGecikmesiDk)} gecikme</div>` : "";
       const sorun = s.sorunlar && s.sorunlar.length ? `<div class="small" style="color:var(--critical)">⚠ ${s.sorunlar.length} veri sorunu</div>` : "";
+      const girilmeyen = (s.eksikVital || []).filter(e => e.neden === "girilmedi");
+      const eksikNot = girilmeyen.length ? `<div class="small" style="color:var(--warning)">◌ girilmedi: ${esc(girilmeyen.map(e => M.ETIKET[e.alan]).join(", "))}</div>` : "";
       const n2 = s.news2 ? `<strong class="num">${s.news2.toplam}</strong>${s.news2.eksikParametre ? '<span class="small muted"> (eksik)</span>' : ""}${s.durum === "bayat" ? '<span class="small muted"> (eski)</span>' : ""}${s.news2.toplam >= 5 && s.durum !== "palyatif" ? `<div class="small" style="color:var(--warning)">≥ 5: protokol gereği değerlendirme</div>` : ""}` : "—";
       return `<tr class="clickable ${sinif}" data-hasta="${h.id}" tabindex="0">
         <td><strong>${h.yatak}</strong></td>
@@ -216,8 +247,8 @@
         <td>${riskHucre}</td>
         <td>${n2}</td>
         <td>${!st.guvenliMod && s.durum === "skor" ? Ch.kivilcim(gecmis, M.ESIK_BILDIRIM) : ""}</td>
-        <td><div class="num">${s.tazelikDk != null ? sure(s.tazelikDk) + " önce" : "—"}</div>${tazelikUyari}${sorun}</td>
-        <td>${seviyeRozeti(s, yanit)}</td>
+        <td><div class="num">${s.tazelikDk != null ? sure(s.tazelikDk) + " önce" : "—"}</div>${tazelikUyari}${eksikNot}${sorun}</td>
+        <td>${seviyeRozeti(s, yanit, h)}</td>
       </tr>`;
     }).join("");
 
@@ -243,7 +274,12 @@
           <tbody>${satirlar}</tbody>
         </table></div>
       </div>
-      <p class="small muted" style="margin-top:.6rem">${st.guvenliMod ? "Güvenli mod: sıralama NEWS2'ye göredir. " : ""}Risk çubuğundaki dikey çizgi bildirim eşiğidir; açık renkli bant belirsizlik aralığıdır (eksik veri arttıkça genişler). Bir satıra tıklayınca gerekçe açılır.</p>`;
+      <p class="small muted" style="margin-top:.6rem">${st.guvenliMod ? "Güvenli mod: sıralama NEWS2'ye göredir. " : ""}Risk çubuğundaki dikey çizgi bildirim eşiğidir; açık renkli bant belirsizlik aralığıdır (eksik veri arttıkça genişler). Bir satıra tıklayınca gerekçe açılır.</p>
+      ${(D.diger_servis_hastalar || []).length ? `<div class="card" style="margin-top:1rem">
+        <h2>Başka servisten hasta aç</h2>
+        <p class="small muted">Komşu servisteki bir hastaya bakmanız istendiyse (mola devri, acil çağrı). Erişim rolünüze değil, servis atamanıza, vardiyanıza ve tedavi ilişkinize göre kontrol edilir (ABAC, Bölüm 6). Panoda yalnızca yatak ve baş harfler görünür.</p>
+        <div class="row">${D.diger_servis_hastalar.map(h => `<a class="btn" href="#/hasta/${h.id}">${esc(h.servis)} · Yatak ${h.yatak} · ${esc(basHarf(h))}</a>`).join("")}</div>
+      </div>` : ""}`;
   }
   function panoBagla() {
     document.querySelectorAll("[data-hasta]").forEach(tr => {
@@ -291,7 +327,7 @@
     } else if (s.durum === "skor") {
       const onda = Math.round(s.risk * 10);
       riskKart = `<div class="card">
-        <div class="row" style="justify-content:space-between"><h2>12 saat içinde kötüleşme riski</h2>${seviyeRozeti(s, yanit)}</div>
+        <div class="row" style="justify-content:space-between"><h2>12 saat içinde kötüleşme riski</h2>${seviyeRozeti(s, yanit, h)}</div>
         <div class="row" style="align-items:baseline;gap:1rem">
           <span class="bignum" style="color:${s.seviye === "yuksek" ? "var(--critical)" : s.seviye === "orta" ? "var(--warning)" : "var(--good)"}">${yuzde(s.risk)}</span>
           <span class="muted">belirsizlik aralığı <strong class="num">${yuzde(s.bant[0])}–${yuzde(s.bant[1])}</strong></span>
@@ -318,7 +354,7 @@
       <div class="row" style="justify-content:space-between"><h2>NEWS2</h2><span class="badge neutral">kural tabanlı · doğrulanmış skor</span></div>
       <div class="row" style="align-items:baseline;gap:.6rem"><span class="bignum">${n2.toplam}</span>
         <span class="muted small">${n2.klinikYanit === "acil" ? "≥ 7: acil klinik yanıt" : n2.klinikYanit === "acil-değerlendirme" ? "5–6 ya da tekli 3: acil değerlendirme" : n2.klinikYanit === "düşük" ? "1–4: düşük" : "0: rutin izlem"}</span></div>
-      ${n2.eksikParametre ? '<p class="small" style="color:var(--critical)">Geçersiz parametre NEWS2\'ye 0 puan olarak alındı; skor eksik.</p>' : ""}
+      ${n2.eksikParametre ? `<p class="small" style="color:var(--critical)">Eksik ya da geçersiz parametre (${esc(n2.eksikler.map(k => M.ETIKET[k]).join(", "))}) NEWS2'ye 0 puan olarak alındı; NEWS2 olduğundan düşük görünebilir.</p>` : ""}
       <p class="small muted">Nöbetçi NEWS2'nin yerine değil, yanında çalışır. Güvenli modda yalnızca NEWS2 gösterilir.</p></div>` : "";
 
     // Neden bu sonuç?
@@ -350,7 +386,8 @@
       const v = s.sonVital;
       [["Solunum", v.rr, "/dk"], ["SpO₂", v.spo2, "%"], ["Oksijen", v.o2 ? "Var" : "Yok", ""], ["Sistolik KB", v.sbp, "mmHg"], ["Nabız", v.hr, "/dk"], ["Ateş", v.ates, "°C"], ["AVPU", v.avpu, ""]].forEach(([ad, deger, birim]) => {
         const sorunlu = s.sorunlar.find(x => ({ Solunum: "rr", "SpO₂": "spo2", "Sistolik KB": "sbp", Nabız: "hr", Ateş: "ates" })[ad] === x.alan);
-        kaynakSatirlari.push(`<tr><td>${ad}</td><td class="num">${esc(deger)} ${birim}${sorunlu ? ' <span class="badge high">skora alınmadı</span>' : ""}</td><td>Hemşire bilgi sistemi</td><td class="num">${saat(v.olcum)}</td><td class="num">${saat(v.giris)}</td><td class="num">${sure(s.girisGecikmesiDk)}${s.girisGecikmesiDk > 240 ? " ⚠" : ""}</td></tr>`);
+        const degerHucre = deger == null ? '<span class="badge mid">◌ girilmedi</span>' : `${esc(deger)} ${birim}${sorunlu ? ' <span class="badge high">skora alınmadı</span>' : ""}`;
+        kaynakSatirlari.push(`<tr><td>${ad}</td><td class="num">${degerHucre}</td><td>Hemşire bilgi sistemi</td><td class="num">${saat(v.olcum)}</td><td class="num">${saat(v.giris)}</td><td class="num">${sure(s.girisGecikmesiDk)}${s.girisGecikmesiDk > 240 ? " ⚠" : ""}</td></tr>`);
       });
     }
     h.labs.forEach(l => {
@@ -364,6 +401,19 @@
       <p class="small muted" style="margin-top:.5rem">Kullanılmayan kaynaklar: hemşire serbest metin notları, yoğun bakım monitör verisi, sigorta türü, ölçüm sıklığı (Bölüm 2 ve 7).</p>
     </div>`;
 
+    // Eksik vitalin olası etkisi (toplamsal model sayesinde kesin hesap)
+    const etkiler = !st.guvenliMod ? M.eksikEtkisi(s) : [];
+    const eksikKart = etkiler.length ? `<div class="card">
+      <h2>Eksik değer normal değer değildir</h2>
+      <p class="small">Aşağıdaki ${etkiler.length > 1 ? "değerler" : "değer"} skora girmedi. Ekrandaki tahmin yalnızca ölçülen değerlerden hesaplanır; eksik değerin olası en kötü katkısı belirsizlik aralığının üst sınırına eklenir ve hasta panoda öne alınır. Değer ölçülünce risk şu aralıklardan birine düşer:</p>
+      ${etkiler.map(e => `<h3>${esc(e.etiket)} <span class="badge ${e.neden === "girilmedi" ? "mid" : "high"}">${esc(e.neden)}</span></h3>
+        <div class="table-wrap"><table><thead><tr><th>Ölçülürse</th><th>Risk</th><th>Sonuç</th></tr></thead><tbody>
+        ${e.senaryolar.map(x => `<tr><td>${esc(x.aralik)}</td><td class="num">${yuzde(x.risk)}</td><td class="small">${x.risk >= M.ESIK_BILDIRIM ? '<span class="badge high">▲ bildirim eşiği aşılır</span>' : x.risk >= M.ESIK_IZLE ? '<span class="badge mid">◆ izle</span>' : '<span class="badge low">● düşük</span>'}</td></tr>`).join("")}
+        </tbody></table></div>`).join("")}
+      ${etkiler.some(e => e.senaryolar.some(x => x.risk >= M.ESIK_BILDIRIM)) ? `<div class="callout warn small" style="margin-top:.6rem"><strong>Ölçüm yapın:</strong> eksik değer olası en kötü aralıktaysa risk bildirim eşiğini aşıyor. Ekrandaki düşük skor bu yüzden güvence değildir.</div>` : ""}
+      <p class="small muted" style="margin-top:.4rem">Bu tablo bir tahmin değil, toplamsal modelin aritmetiğidir: diğer bulgular sabitken yalnızca eksik değerin katkısı değişir.</p>
+    </div>` : "";
+
     // Eğilim grafiği
     const egilim = s.durum === "skor" && !st.guvenliMod ? `<div class="card">
       <h2>Son 24 saatte risk</h2>
@@ -372,7 +422,11 @@
     </div>` : "";
 
     // Eylemler
-    const yanitKutusu = yanit ? `<div class="callout info">Son yanıt (${saat(yanit.zaman)}): <strong>${esc(yanit.secim)}</strong>${yanit.gerekce ? " — " + esc(yanit.gerekce) : ""}</div>` : "";
+    const yd = yanitDurumu(h);
+    const pencereKutusu = !yd || yd.durum === "yanitlandi" ? "" : yd.durum === "bekliyor"
+      ? `<div class="callout warn small">Bildirim gönderildi. Yanıt penceresi <strong>${YANIT_PENCERESI_DK} dk</strong> (son saat ${yd.bitisSaat}, ${Math.round(yd.kalan)} dk kaldı). "Dikkate alındı" bilgisi okundu bilgisi değil, aşağıdaki klinik değerlendirme kaydıdır.</div>`
+      : `<div class="callout crit small">Bildirim ${YANIT_PENCERESI_DK} dakikada yanıtlanmadı. Bu bir <strong>sistem sinyalidir</strong>: servis düzeyindeki yanıt oranına eklenir, kişiye atfedilmez. Hastayı değerlendirip yanıtınızı yine kaydedebilirsiniz.</div>`;
+    const yanitKutusu = pencereKutusu + (yanit ? `<div class="callout info">Son yanıt (${saat(yanit.zaman)}${yanit.pencereDisi ? ", 30 dk sonrası" : ""}): <strong>${esc(yanit.secim)}</strong>${yanit.gerekce ? " — " + esc(yanit.gerekce) : ""}</div>` : "");
     const eylemler = (rol === "hemsire" || rol === "hekim") ? `<div class="card">
       <h2>İnsan kararı</h2>
       <p class="small muted">Skoru her zaman reddedebilir ya da geçersiz kılabilirsiniz. Sistem hiçbir işlemi kendiliğinden başlatmaz.</p>
@@ -384,21 +438,26 @@
       </div>
     </div>` : "";
 
+    const erisim = erisimKontrol(h);
+    const acilBanner = !erisim.kurallaUygun && erisim.acil ? `<div class="callout crit" style="margin-bottom:1rem"><strong>⚠ Acil erişimle görüntülüyorsunuz</strong> (${esc(erisim.acil.log)} · ${esc(erisim.acil.neden)}). Bu hastayla kayıtlı bir tedavi ilişkiniz yok. Bu görüntüleme ve sonraki her işlem kayda yazılır; ertesi gün KVKK irtibat kişisine raporlanır. Erişim vardiya sonunda kapanır.</div>` : "";
+    const servisNotu = h.servis !== D.servis.kod ? ` · <strong>${esc(h.servis)}</strong>` : "";
     return `
       <div class="page-head"><div>
         <a href="#/pano" class="small">← Servis panosu</a>
         <h1>Yatak ${h.yatak} · ${esc(h.ad)} ${esc(h.soyad)}</h1>
-        <p class="muted">${h.yas} yaş · ${h.cinsiyet === "K" ? "Kadın" : "Erkek"} · ${esc(h.yatis_nedeni)} · yatış ${tarihSaat(h.yatis)} · takma kimlik <kbd>${esc(h.takma_id)}</kbd></p>
+        <p class="muted">${h.yas} yaş · ${h.cinsiyet === "K" ? "Kadın" : "Erkek"} · ${esc(h.yatis_nedeni)}${servisNotu} · yatış ${tarihSaat(h.yatis)} · takma kimlik <kbd>${esc(h.takma_id)}</kbd></p>
       </div></div>
+      ${acilBanner}
       <div class="split">
         <div class="stack">${riskKart}${news2Kart}${eylemler}</div>
-        <div class="stack">${neden}${egilim}${kaynakKart}</div>
+        <div class="stack">${eksikKart}${neden}${egilim}${kaynakKart}</div>
       </div>`;
   }
   function hastaBagla(id) {
     const h = hastaBul(id);
     if (!h) return;
-    S.logla("Hasta detayı görüntülendi", `Yatak ${h.yatak} gerekçe paneli açıldı`, { hasta: h.takma_id });
+    const acil = !erisimKontrol(h).kurallaUygun;
+    S.logla(acil ? "Hasta detayı görüntülendi (acil erişim)" : "Hasta detayı görüntülendi", `${h.servis !== D.servis.kod ? h.servis + " " : ""}Yatak ${h.yatak} gerekçe paneli açıldı`, { hasta: h.takma_id, servis: h.servis });
     const y = $("#yanit-ver");
     if (y) y.addEventListener("click", () => modal(`<h2>Yatak ${h.yatak} · uyarı yanıtı</h2><div id="yanit-alani"></div>`, (el, kapat) => {
       yanitFormu(el.querySelector("#yanit-alani"), h, () => { kapat(); yonlendir(); });
@@ -459,6 +518,8 @@
         S.kaydet();
       }
       kayit.zaman = SIM;
+      const ydOnce = yanitDurumu(h);
+      kayit.pencereDisi = !!(ydOnce && ydOnce.durum === "yanitsiz");
       const st = S.get(); st.yanitlar[h.id] = kayit; S.kaydet();
       const log = S.logla("Uyarı yanıtı", `${kayit.secim}: ${kayit.gerekce}`, { hasta: h.takma_id });
       toast(`Yanıt kaydedildi (${log.id}).`);
@@ -480,7 +541,9 @@
     const baslik = guvenli ? `NEWS2 ${s.news2 ? s.news2.toplam : "—"} (güvenli mod)` : `Risk yüksek (${yuzde(s.risk || 0)})`;
 
     let ekran;
-    if (!tetik) {
+    if (h.servis !== D.servis.kod) {
+      ekran = `<div class="phone-body"><h3>Bu telefona bildirim gitmez</h3><p class="small muted">Bu hasta ${esc(h.servis)} servisindedir. Bildirimleri, personel–vardiya ana verisine göre kendi servisindeki sorumlu hemşiresine gider. Acil erişim yalnızca görüntüleme içindir; bildirim akışını değiştirmez.</p><a class="btn" href="#/hasta/${h.id}">Hasta detayına dön</a></div>`;
+    } else if (!tetik) {
       ekran = `<div class="phone-body"><h3>Bildirim yok</h3><p class="small muted">Bu hasta için eşik aşılmadı. Bildirimler yalnızca eşik aşıldığında ve son 4 saatte aynı hasta için bildirim gitmemişse gönderilir.</p><a class="btn" href="#/hasta/${h.id}">Hasta detayına dön</a></div>`;
     } else if (telefonAdimi === "kilit") {
       ekran = `<div class="lock">
@@ -499,6 +562,7 @@
         <div><span class="bignum" style="font-size:2rem;color:var(--critical)">${yuzde(s.risk)}</span> <span class="small muted">aralık ${yuzde(s.bant[0])}–${yuzde(s.bant[1])}</span></div>
         <div><strong class="small">Neden?</strong><ol class="reason-list small">${ilk3.map(k => `<li>${esc(gerekceCumlesi(k))}</li>`).join("")}</ol></div>`}
         <div class="small muted">Son vital: ${saat(s.sonVital.olcum)} (${sure(s.tazelikDk)} önce) · NEWS2 ${s.news2.toplam}</div>
+        ${(() => { const yd = yanitDurumu(h); return yd && yd.durum !== "yanitlandi" ? `<div class="small" style="color:var(--${yd.durum === "yanitsiz" ? "critical" : "warning"})">⏱ Yanıt penceresi ${YANIT_PENCERESI_DK} dk · ${yd.durum === "yanitsiz" ? "süre doldu (sistem sinyali)" : "son saat " + yd.bitisSaat}</div>` : ""; })()}
         <div class="callout neutral small">Bu bir öneridir, karar değildir. Hastayı değerlendirip yanıtınızı kaydedin.</div>
         <button class="btn primary" id="yanitla">Değerlendir ve yanıtla</button>
         <a class="btn" href="#/hasta/${h.id}">Tam gerekçeyi istasyonda aç</a>
@@ -524,12 +588,17 @@
               <li><strong>Maskeleme:</strong> kilit ekranında yalnızca yatak numarası ve baş harfler (Bölüm 6).</li>
               <li><strong>Alarm bütçesi:</strong> hemşire başına vardiyada en fazla 2 bildirim hedefi; bu vardiya: ${st.vardiyaBildirim}/2 (Bölüm 1).</li>
               <li><strong>Tekrar kuralı:</strong> aynı hasta için 4 saat içinde ikinci bildirim gitmez (iş sözlüğü: "Bildirim").</li>
+              <li><strong>Yanıt penceresi:</strong> yanıt 30 dakika içinde beklenir; yanıtsızlık suç değil sistem sinyalidir ve yalnızca servis düzeyinde sayılır (iş sözlüğü: "Uyarı yanıtı").</li>
               <li><strong>İnsan onayı:</strong> yapılandırılmış yanıt zorunlu; geçersiz kılma ve "veri hatalı" için gerekçe zorunlu (Bölüm 1).</li>
               <li><strong>Kayıt politikası:</strong> yanıtlar bireysel performans değerlendirmesinde kullanılmaz (Bölüm 5).</li>
               <li><strong>Güvenli mod:</strong> model kapalıysa bildirim NEWS2 ≥ 7 kuralına döner (Bölüm 8).</li>
             </ul>
           </div>
           <div class="card"><h2>Bu bildirimi kim alır?</h2><p class="small">Bildirim, personel–vardiya ana verisine göre hastanın <strong>bugünkü sorumlu hemşiresine</strong> gider. Bu ana veri yanlışsa doğru uyarı yanlış kişiye gider; bu yüzden personel ve rol, ana veri varlıklarından biridir (Bölüm 2).</p></div>
+          ${st.bildirimler[h.id] && !st.yanitlar[h.id] ? `<div class="card"><h2>Demo: yanıt gelmezse</h2>
+            <p class="small">30 dakika içinde yanıt gelmediğinde panoda ne göründüğünü göstermek için süreyi ileri sarın. Kayıt servis düzeyinde tutulur; kişi alanı boş kalır.</p>
+            ${st.yanitsizDemo ? '<span class="badge high">▲ yanıt penceresi aşıldı</span>' : '<button class="btn" id="yanitsiz-demo">30 dakika ileri sar</button>'}
+          </div>` : ""}
         </div>
       </div>`;
   }
@@ -543,6 +612,14 @@
     if (f) yanitFormu(f, h, () => { telefonAdimi = "tamam"; yonlendir(); }, null, () => { telefonAdimi = "detay"; yonlendir(); });
     const b = $("#bastan");
     if (b) b.addEventListener("click", () => { telefonAdimi = "kilit"; yonlendir(); });
+    const yd = $("#yanitsiz-demo");
+    if (yd) yd.addEventListener("click", () => {
+      S.set({ yanitsizDemo: true });
+      // Kişi alanı bilerek boş: yanıtsızlık servis düzeyinde sayılır (Bölüm 5, kayıtların kullanımı).
+      S.logla("Yanıt penceresi aşıldı", `Yatak ${h.yatak} bildirimi ${YANIT_PENCERESI_DK} dk içinde yanıtlanmadı · servis düzeyi sayaca eklendi`, { hasta: h.takma_id, rol: "Sistem", kisi: "—" });
+      toast("Demo: 30 dakika geçti. Panoda durum 'yanıtsız' olarak görünüyor.");
+      yonlendir();
+    });
   }
 
   // =====================================================================
@@ -595,6 +672,62 @@
     }));
   }
 
+  // ---------- Veri akışı kesintisi (sessiz hata izleme, Bölüm 8) ----------
+  // Kural: 30 dk veri gelmezse tüm ekranlarda uyarı; 60 dk'da güvenli mod (S1).
+  const KESINTI_UYARI_DK = 30, KESINTI_GUVENLI_DK = 60;
+  const AKIS_KAYNAKLARI = ["Hemşire bilgi sistemi (vital)", "Laboratuvar (H1-LIS)", "HBYS (ADT, transfer)"];
+  function veriAkisiKarti() {
+    const k = S.get().kesinti;
+    const durum = ad => !k || k.kaynak !== ad ? '<span class="badge low">● akıyor</span>'
+      : `<span class="badge ${k.dk >= KESINTI_GUVENLI_DK ? "high" : "mid"}">${k.dk >= KESINTI_GUVENLI_DK ? "▲" : "◆"} ${k.dk} dk veri yok</span>`;
+    let dugme;
+    if (!k) dugme = `<button class="btn" id="kesinti-baslat">Demo: vital akışını kes (${KESINTI_UYARI_DK + 5} dk)</button>`;
+    else if (k.dk < KESINTI_GUVENLI_DK) dugme = `<button class="btn danger" id="kesinti-ilerlet">${KESINTI_GUVENLI_DK} dakikaya ilerlet</button><button class="btn" id="kesinti-duzelt">Akış düzeldi</button>`;
+    else dugme = `<button class="btn" id="kesinti-duzelt">Akış düzeldi</button><span class="small muted">Güvenli moddan çıkış yine Klinik Direktör onayıyla olur.</span>`;
+    return `<div class="card" style="margin-bottom:1rem">
+      <div class="row" style="justify-content:space-between"><h2>Veri akışı (sessiz hata izleme)</h2><span class="small muted">5 dakikada bir kontrol · sorumlu: Bilgi İşlem nöbetçisi</span></div>
+      <p class="small muted">Bir yapay zeka ürününün en kötü hatası sessiz hatadır: veri gelmezse skor eski veriyle "her şey yolunda" gösterebilir. Kural: ${KESINTI_UYARI_DK} dakika veri gelmezse tüm ekranlarda uyarı çıkar, ${KESINTI_GUVENLI_DK} dakikada sistem kendiliğinden güvenli moda geçer (S1).</p>
+      <div class="table-wrap"><table><thead><tr><th>Kaynak</th><th>Durum</th></tr></thead><tbody>
+        ${AKIS_KAYNAKLARI.map(ad => `<tr><td>${esc(ad)}</td><td>${durum(ad)}</td></tr>`).join("")}
+      </tbody></table></div>
+      <div class="row" style="margin-top:.6rem">${dugme}</div>
+    </div>`;
+  }
+  function veriAkisiBagla() {
+    const bas = $("#kesinti-baslat");
+    if (bas) bas.addEventListener("click", () => {
+      const kaynak = AKIS_KAYNAKLARI[0];
+      S.set({ kesinti: { kaynak, dk: KESINTI_UYARI_DK + 5 } });
+      S.logla("Veri akışı kesintisi", `${kaynak}: ${KESINTI_UYARI_DK + 5} dk veri yok · tüm ekranlarda uyarı · Bilgi İşlem nöbetçisi bilgilendirildi`, { rol: "Sistem", kisi: "Akış izleyici" });
+      toast("Demo: vital akışı kesildi. Tüm ekranlarda uyarı görünüyor.");
+      yonlendir();
+    });
+    const ilerlet = $("#kesinti-ilerlet");
+    if (ilerlet) ilerlet.addEventListener("click", () => {
+      const st = S.get(), kaynak = st.kesinti.kaynak;
+      const olayNo = "S1-0425";
+      S.set({
+        kesinti: { kaynak, dk: KESINTI_GUVENLI_DK },
+        guvenliMod: true,
+        guvenliModNedeni: `Otomatik: ${kaynak} akışı ${KESINTI_GUVENLI_DK} dk'dır kesik (sessiz hata kuralı, ${olayNo})`,
+        ekOlaylar: st.ekOlaylar.filter(o => o.id !== olayNo).concat([{ id: olayNo, duzey: "S1", baslik: `${kaynak} akışı ${KESINTI_GUVENLI_DK} dk kesik: sessiz hata`, durum: "Güvenli mod otomatik açıldı · KD 1 saat içinde bilgilendirildi · kök neden 72 saatte", sahip: "Bilgi İşlem nöbetçisi" }]),
+      });
+      S.logla("Güvenli mod AÇILDI (otomatik)", `${olayNo}: ${kaynak} akışı ${KESINTI_GUVENLI_DK} dk kesik`, { rol: "Sistem", kisi: "Akış izleyici" });
+      S.logla("Bildirim", "Klinik Direktör'e güvenli mod bildirimi gönderildi (1 saat kuralı)", { rol: "Sistem", kisi: "Nöbetçi" });
+      toast(`${KESINTI_GUVENLI_DK} dakika doldu: sistem güvenli moda geçti, S1 olayı açıldı.`);
+      yonlendir();
+    });
+    const duzelt = $("#kesinti-duzelt");
+    if (duzelt) duzelt.addEventListener("click", () => {
+      const st = S.get(), kaynak = st.kesinti.kaynak;
+      st.ekOlaylar.forEach(o => { if (o.id === "S1-0425") o.durum = "Akış düzeldi · kök neden analizi sürüyor · normal moda dönüş KD onayı bekliyor"; });
+      S.set({ kesinti: null, ekOlaylar: st.ekOlaylar });
+      S.logla("Veri akışı yeniden başladı", `${kaynak} akışı düzeldi${st.guvenliMod ? " · güvenli mod KD onayına kadar sürüyor" : ""}`, { rol: "Sistem", kisi: "Akış izleyici" });
+      toast(st.guvenliMod ? "Akış düzeldi. Güvenli mod, Klinik Direktör onayına kadar sürüyor." : "Akış düzeldi; uyarı kalktı.");
+      yonlendir();
+    });
+  }
+
   // =====================================================================
   // EKRAN 5 — Yönetici izleme paneli
   // =====================================================================
@@ -606,6 +739,7 @@
     const ihlaller = I.adillik.filter(g => Math.abs(g.deger - genel) > 0.05 + 1e-9);
     const vkIhlal = I.veri_kalitesi.filter(v => v.durum === "ihlal").length;
     const durumRozet = (ok, uyari) => ok ? `<span class="badge low">● uygun</span>` : uyari ? `<span class="badge mid">◆ sınırda</span>` : `<span class="badge high">▲ ihlal</span>`;
+    const olaylar = st.ekOlaylar.concat(I.olaylar);
 
     return `
       <div class="page-head"><div><h1>İzleme paneli</h1>
@@ -618,13 +752,14 @@
         <div class="card kpi"><div class="label">PPV (son hafta)</div><div class="value">${yuzde(sonPPV)}</div><div class="sub">hedef ≥ %20 · ${durumRozet(sonPPV > 0.2, sonPPV === 0.2)}</div></div>
         <div class="card kpi"><div class="label">Duyarlılık (son hafta)</div><div class="value">${yuzde(sonDuy)}</div><div class="sub">NEWS2: ${yuzde(sonN2)} · +${Math.round((sonDuy - sonN2) * 100)} puan</div></div>
         <div class="card kpi"><div class="label">En yüksek alarm yükü</div><div class="value">${maxYuk.deger.toFixed(1)}</div><div class="sub">${esc(maxYuk.servis)} · bütçe 2 · ${durumRozet(maxYuk.deger <= 2)}</div></div>
-        <div class="card kpi"><div class="label">Açık olay</div><div class="value">${I.olaylar.length}</div><div class="sub">${I.olaylar.filter(o => o.duzey === "S2").length} × S2 · ${vkIhlal} veri kalitesi ihlali</div></div>
+        <div class="card kpi"><div class="label">Açık olay</div><div class="value">${olaylar.length}</div><div class="sub">${olaylar.filter(o => o.duzey === "S1").length ? olaylar.filter(o => o.duzey === "S1").length + " × S1 · " : ""}${olaylar.filter(o => o.duzey === "S2").length} × S2 · ${vkIhlal} veri kalitesi ihlali</div></div>
       </div>
+      ${veriAkisiKarti()}
 
       <div class="card" style="margin-bottom:1rem">
         <h2>Açık olaylar</h2>
         <div class="table-wrap"><table><thead><tr><th>No</th><th>Düzey</th><th>Olay</th><th>Durum</th><th>Sahip</th></tr></thead><tbody>
-        ${I.olaylar.map(o => `<tr><td>${esc(o.id)}</td><td><span class="badge ${o.duzey === "S1" ? "high" : o.duzey === "S2" ? "mid" : "neutral"}">${o.duzey}</span></td><td>${esc(o.baslik)}</td><td class="small">${esc(o.durum)}</td><td class="small">${esc(o.sahip)}</td></tr>`).join("")}
+        ${olaylar.map(o => `<tr><td>${esc(o.id)}</td><td><span class="badge ${o.duzey === "S1" ? "high" : o.duzey === "S2" ? "mid" : "neutral"}">${o.duzey}</span></td><td>${esc(o.baslik)}</td><td class="small">${esc(o.durum)}</td><td class="small">${esc(o.sahip)}</td></tr>`).join("")}
         </tbody></table></div>
       </div>
 
@@ -650,7 +785,7 @@
         <div class="card">
           <h2>Alarm yükü: hemşire başına vardiyada bildirim</h2>
           ${Ch.yatayCubuk({ ogeler: I.alarm_yuku.map(a => ({ etiket: a.servis, deger: a.deger, ihlal: a.deger > 2 })), max: 3, esik: 2, esikEtiket: "bütçe 2", bicim: v => v.toFixed(1), etiketGenislik: 110 })}
-          <p class="small muted">H2-DAH-01 3 gündür bütçenin üstünde: eşik gözden geçirme önerisi model teknik sorumlusu ve hemşirelik hizmetleri müdürüne gitti; karar Klinik Direktör'de.</p>
+          <p class="small muted">H2-DAH-01 3 gündür bütçenin üstünde: eşik gözden geçirme önerisi model teknik sorumlusu ve hemşirelik hizmetleri müdürüne gitti; karar Klinik Direktör'de. <a href="#/esik">Etki raporunu hazırla →</a></p>
           ${Ch.tablo(["Servis", "Bildirim / hemşire / vardiya"], I.alarm_yuku.map(a => [a.servis, a.deger.toFixed(1)]))}
         </div>
         <div class="card">
@@ -672,6 +807,14 @@
           ${Ch.yatayCubuk({ ogeler: I.gecersiz_kilma.map(g => ({ etiket: g.neden, deger: g.adet })), max: 50, bicim: v => v, etiketGenislik: 230 })}
           <p class="small muted">"Klinik olarak uygun değil" oranı %38 (eşik %70). Kronik bulgu gerekçeleri KOAH hastalarında örüntü oluşturuyor: GB-198.</p>
         </div>
+        <div class="card">
+          <h2>Uyarı yanıtları: 30 dakika penceresi</h2>
+          <p class="small muted">Bildirimlerin 30 dakika içinde yanıtlanma oranı, son 4 hafta, servis düzeyinde. Kişi bazında rapor yoktur (Bölüm 5).</p>
+          ${Ch.yatayCubuk({ ogeler: I.yanit_penceresi.map(y => ({ etiket: y.servis, deger: y.oran, ihlal: y.oran < 0.8 })), max: 1, esik: 0.8, esikEtiket: "eşik %80", bicim: v => yuzde(v), etiketGenislik: 110 })}
+          <p class="small">En düşük oran (${esc(I.yanit_penceresi.reduce((a, b) => b.oran < a.oran ? b : a).servis)}), alarm bütçesini aşan serviste. <strong>Yanıtsızlık suç değil sistem sinyalidir:</strong> eylem, alarm yükü ve personel planının incelenmesidir; bireysel kayıtlara bakılmaz.</p>
+          <p class="small muted">Bu vardiya H1-DAH-03: ${Object.keys(st.bildirimler).length} bildirim · ${D.hastalar.filter(h => { const y = yanitDurumu(h); return y && y.durum === "yanitsiz"; }).length} yanıtsız.</p>
+          ${Ch.tablo(["Servis", "30 dk içinde yanıt", "Medyan yanıt süresi"], I.yanit_penceresi.map(y => [y.servis, yuzde(y.oran), y.medyan_dk + " dk"]))}
+        </div>
       </div>
 
       <div class="card" style="margin-top:1rem">
@@ -682,6 +825,7 @@
       </div>`;
   }
   function izlemeBagla() {
+    veriAkisiBagla();
     const g = $("#guvenli-mod");
     if (g) g.addEventListener("click", () => modal(`
       <h2>Güvenli moda geç</h2>
@@ -715,6 +859,153 @@
         kapat(); toast("Normal moda dönüldü."); yonlendir();
       });
     }));
+  }
+
+  // =====================================================================
+  // EKRAN 9 — Eşik yönetimi ve etki raporu (RACI faaliyet 1)
+  // =====================================================================
+  const BUTCE = 2;            // Bölüm 1: hemşire başına vardiyada en fazla 2 bildirim
+  const HEMSIRE_SERVIS = 8;   // Bölüm 8 varsayımı: servis başına ortalama 8 hemşire
+  let esikSecim = null, esikGerekce = "";
+  const etkiBul = e => D.izleme.esik_etki.reduce((a, b) => Math.abs(b.esik - e) < Math.abs(a.esik - e) ? b : a);
+  function olcutler(r) {
+    const fark = Math.round((r.duyarlilik - r.news2_duyarlilik) * 100);
+    return [
+      { ad: "Alarm bütçesi: hemşire başına vardiyada ≤ 2 bildirim", ok: r.bildirim <= BUTCE, deger: r.bildirim.toFixed(1), kati: true, kaynak: "Bölüm 1 ve 5 · kurulun koyduğu kısıt" },
+      { ad: "PPV ≥ %20", ok: r.ppv >= 0.2 - 1e-9, deger: yuzde(r.ppv), kaynak: "Model kartı · kabul ölçütü" },
+      { ad: "Duyarlılık ≥ %60", ok: r.duyarlilik >= 0.6 - 1e-9, deger: yuzde(r.duyarlilik), kaynak: "Model kartı · kabul ölçütü" },
+      { ad: "Aynı alarm oranında NEWS2'den ≥ 5 puan yüksek duyarlılık", ok: fark >= 5, deger: `+${fark} puan`, kaynak: "Model kartı · kabul ölçütü" },
+      { ad: "Alt gruplar arası duyarlılık farkı ≤ 5 puan", ok: r.alt_grup_fark <= 5, deger: `${r.alt_grup_fark} puan`, kaynak: "Bölüm 7 · fırsat eşitliği" },
+    ];
+  }
+  const olcutRozet = c => c.ok ? '<span class="badge low">● sağlanıyor</span>' : `<span class="badge ${c.kati ? "high" : "mid"}">${c.kati ? "▲ kısıt aşılıyor" : "◆ sağlanmıyor"}</span>`;
+
+  function esikKarsilastirma(secim) {
+    const mevcut = M.ESIK_BILDIRIM;
+    const r0 = etkiBul(mevcut), r = etkiBul(secim);
+    const o0 = olcutler(r0), o = olcutler(r);
+    return `<div class="table-wrap"><table>
+        <thead><tr><th>Ölçüt</th><th>Şu an (${yuzde(mevcut)})</th><th>Önerilen (${yuzde(secim)})</th></tr></thead>
+        <tbody>${o.map((c, i) => `<tr><td class="small">${esc(c.ad)}<div class="muted">${esc(c.kaynak)}</div></td><td class="num small">${esc(o0[i].deger)}<br>${olcutRozet(o0[i])}</td><td class="num small">${esc(c.deger)}<br>${olcutRozet(c)}</td></tr>`).join("")}</tbody>
+      </table></div>
+      <p class="small" style="margin-top:.6rem">Servis başına vardiyada beklenen toplam bildirim: <strong class="num">${Math.round(r0.bildirim * HEMSIRE_SERVIS)} → ${Math.round(r.bildirim * HEMSIRE_SERVIS)}</strong> (servis başına 8 hemşire varsayımı).</p>
+      ${!o[0].ok ? `<div class="callout crit small">Bu eşik alarm bütçesini aşıyor. Bütçe kurulda pazarlıkla belirlenen bir kısıttır; Klinik Direktör eşiği bu kısıt içinde seçer, kısıtı tek başına değiştiremez (Bölüm 5, "Hassasiyet mi, alarm yükü mü?").</div>` : ""}`;
+  }
+
+  function esikEkrani() {
+    const st = S.get();
+    const mevcut = M.ESIK_BILDIRIM;
+    if (esikSecim == null) esikSecim = mevcut;
+    const T = D.izleme.esik_etki;
+    const talep = st.esikTalebi;
+    const hepsiniSaglayan = T.filter(x => olcutler(x).every(c => c.ok));
+    const etiketler = T.map(x => yuzde(x.esik));
+
+    let kdKart = "";
+    if (talep) {
+      const o = olcutler(etkiBul(talep.yeni));
+      const butceIhlal = !o[0].ok;
+      const digerIhlal = o.slice(1).filter(c => !c.ok);
+      kdKart = `<div class="card">
+        <h2>2 · Klinik Direktör: onay</h2>
+        <p class="small muted">Etki raporu <strong>${esc(talep.id)}</strong> · ${tarihSaat(talep.zaman)} · hazırlayan: model teknik sorumlusu</p>
+        <p><strong class="num">${yuzde(talep.eski)} → ${yuzde(talep.yeni)}</strong></p>
+        <p class="small"><strong>Gerekçe:</strong> ${esc(talep.gerekce)}</p>
+        <ul class="small" style="padding-left:1.1rem">${o.map(c => `<li>${esc(c.ad)}: <strong>${esc(c.deger)}</strong> ${olcutRozet(c)}</li>`).join("")}</ul>
+        ${butceIhlal ? `<div class="callout crit small">Bu öneri onaylanamaz: alarm bütçesini aşıyor. Önce kurulun bütçeyi değiştirmesi gerekir.</div>` : `
+          ${digerIhlal.length ? `<div class="callout warn small">${digerIhlal.length} kabul ölçütü bu eşikte sağlanmıyor. Onaylanırsa bu durum onay kaydına yazılır ve kurulun bir sonraki toplantısına taşınır.</div>` : ""}
+          <label class="small" style="display:block;margin-top:.6rem"><input type="checkbox" id="kd-okudu"> Etki raporunu okudum; beklenen bildirim, PPV, duyarlılık ve alt grup etkilerini kabul ediyorum.</label>
+          <label class="field" for="kd-ref">Onay referansı</label><input type="text" id="kd-ref" placeholder="ör. KD onayı, kurul 10/2027">`}
+        <div class="err" id="kd-esik-hata"></div>
+        <div class="row" style="justify-content:flex-end;margin-top:.6rem">
+          <button class="btn" id="esik-reddet">Reddet</button>
+          <button class="btn primary" id="esik-onayla" ${butceIhlal ? "disabled" : ""}>Onayla ve yürürlüğe al</button>
+        </div>
+      </div>`;
+    }
+
+    return `
+      <div class="page-head"><div><h1>Eşik yönetimi ve etki raporu</h1>
+        <p class="muted">RACI faaliyet 1 · model teknik sorumlusu hazırlar (R) · Klinik Direktör onaylar (A). Etki raporu olmadan onay verilemez (Bölüm 5).</p></div>
+        <div class="card" style="padding:.6rem .9rem"><div class="small muted">Yürürlükteki bildirim eşiği</div><div><strong class="num" style="font-size:1.3rem">${yuzde(mevcut)}</strong></div></div>
+      </div>
+      <div class="callout info small" style="margin-bottom:1rem">Prototipte iki adım aynı ekranda gösterilir. Gerçekte etki raporunu model teknik sorumlusu, onayı Klinik Direktör kendi oturumunda verir (görev ayrılığı). Değerler doğrulama kümesinden hesaplanmış varsayılan sentetik değerlerdir.</div>
+      <div class="split">
+        <div class="stack">
+          <div class="card">
+            <h2>1 · Teknik sorumlu: eşiği dene</h2>
+            <label class="field" for="esik-kaydir">Önerilen eşik: <span id="esik-deger" class="num">${yuzde(esikSecim)}</span></label>
+            <input type="range" id="esik-kaydir" min="0.15" max="0.60" step="0.05" value="${esikSecim}" style="width:100%" ${talep ? "disabled" : ""}>
+            <div class="row small muted" style="justify-content:space-between"><span>%15 · daha çok uyarı</span><span>%60 · daha az uyarı</span></div>
+            <div id="esik-karsilastirma" style="margin-top:.6rem">${esikKarsilastirma(esikSecim)}</div>
+            <label class="field" for="esik-gerekce">Değişiklik gerekçesi</label>
+            <textarea id="esik-gerekce" placeholder="ör. H2-DAH-01'de alarm yükü 3 gündür bütçenin üstünde" ${talep ? "disabled" : ""}>${esc(esikGerekce)}</textarea>
+            <div class="err" id="esik-hata"></div>
+            <div class="row" style="margin-top:.6rem"><button class="btn primary" id="esik-gonder" ${talep ? "disabled" : ""}>Etki raporunu oluştur, onaya gönder</button>${talep ? '<span class="small muted">Onay bekleyen bir öneri var.</span>' : ""}</div>
+          </div>
+          ${kdKart}
+        </div>
+        <div class="stack">
+          <div class="card">
+            <h2>Eşik bir ödünleşimdir</h2>
+            <p class="small muted">Eşik düştükçe daha çok kötüleşme yakalanır, ama hemşireye giden bildirim artar ve her bildirimin isabeti (PPV) düşer.</p>
+            <h3>Hemşire başına vardiyada bildirim</h3>
+            ${Ch.cizgi({ etiketler, seriler: [{ ad: "Bildirim", degerler: T.map(x => x.bildirim), renk: Ch.C.s2 }], yMax: 4, yBicim: v => v.toFixed(1), referanslar: [{ y: BUTCE, etiket: "alarm bütçesi 2" }], yukseklik: 180 })}
+            <h3>Duyarlılık ve PPV</h3>
+            <div class="legend"><span><i style="background:${Ch.C.s1}"></i>Nöbetçi duyarlılık</span><span><i style="background:#8fb8ea"></i>NEWS2 duyarlılık, aynı alarm oranında (kesikli)</span><span><i style="background:${Ch.C.s2}"></i>PPV</span></div>
+            ${Ch.cizgi({ etiketler, seriler: [
+              { ad: "Nöbetçi duyarlılık", degerler: T.map(x => x.duyarlilik), renk: Ch.C.s1 },
+              { ad: "NEWS2 duyarlılık", degerler: T.map(x => x.news2_duyarlilik), renk: "#8fb8ea", kesikli: true },
+              { ad: "PPV", degerler: T.map(x => x.ppv), renk: Ch.C.s2 },
+            ], yMax: 1, referanslar: [{ y: 0.2, etiket: "PPV hedefi %20" }, { y: 0.6, etiket: "duyarlılık hedefi %60" }], yukseklik: 200 })}
+            ${hepsiniSaglayan.length ? "" : `<div class="callout warn small"><strong>Hiçbir eşik beş ölçütü birlikte sağlamıyor.</strong> Alt grup farkını 5 puana indiren tek eşik (%15) alarm bütçesini neredeyse iki katına çıkarıyor. Bu bir eşik sorunu değil: 18–44 yaş grubundaki düşük duyarlılık kalibrasyon ve veriyle çözülmeli (olay S2-0418). Eşiği oynatmak adillik sorununu gizler, çözmez.</div>`}
+            ${Ch.tablo(["Eşik", "Bildirim / hemşire / vardiya", "PPV", "Duyarlılık", "NEWS2 duyarlılık", "Alt grup farkı"], T.map(x => [yuzde(x.esik), x.bildirim.toFixed(1), yuzde(x.ppv), yuzde(x.duyarlilik), yuzde(x.news2_duyarlilik), x.alt_grup_fark + " puan"]))}
+          </div>
+        </div>
+      </div>`;
+  }
+  function esikBagla() {
+    const k = $("#esik-kaydir");
+    if (k) k.addEventListener("input", () => {
+      esikSecim = Math.round(parseFloat(k.value) * 100) / 100;
+      $("#esik-deger").textContent = yuzde(esikSecim);
+      $("#esik-karsilastirma").innerHTML = esikKarsilastirma(esikSecim);
+    });
+    const g = $("#esik-gerekce");
+    if (g) g.addEventListener("input", () => { esikGerekce = g.value; });
+    const gonder = $("#esik-gonder");
+    if (gonder) gonder.addEventListener("click", () => {
+      const mevcut = M.ESIK_BILDIRIM;
+      if (Math.abs(esikSecim - mevcut) < 1e-9) { $("#esik-hata").textContent = "Önerilen eşik yürürlüktekiyle aynı."; return; }
+      if (esikGerekce.trim().length < 15) { $("#esik-hata").textContent = "Gerekçe en az 15 karakter olmalı."; return; }
+      const id = "ESK-" + (101 + S.get().kayitlar.filter(x => x.tur === "Eşik değişikliği önerildi").length);
+      S.set({ esikTalebi: { id, eski: mevcut, yeni: esikSecim, gerekce: esikGerekce.trim(), zaman: SIM } });
+      S.logla("Eşik değişikliği önerildi", `${id}: ${yuzde(mevcut)} → ${yuzde(esikSecim)} · etki raporu Klinik Direktör onayına gönderildi`);
+      toast(`Etki raporu ${id} oluşturuldu ve onaya gönderildi.`);
+      yonlendir();
+    });
+    const red = $("#esik-reddet");
+    if (red) red.addEventListener("click", () => {
+      const t = S.get().esikTalebi;
+      S.set({ esikTalebi: null });
+      S.logla("Eşik önerisi reddedildi", `${t.id}: ${yuzde(t.eski)} → ${yuzde(t.yeni)} · Klinik Direktör`);
+      toast(`${t.id} reddedildi; eşik değişmedi.`);
+      esikSecim = null; yonlendir();
+    });
+    const onay = $("#esik-onayla");
+    if (onay) onay.addEventListener("click", () => {
+      const st = S.get(), t = st.esikTalebi;
+      const ref = ($("#kd-ref") || {}).value || "";
+      if (!$("#kd-okudu") || !$("#kd-okudu").checked || ref.trim().length < 5) { $("#kd-esik-hata").textContent = "Etki raporunu okuduğunuzu işaretleyin ve onay referansını yazın."; return; }
+      const eksikOlcut = olcutler(etkiBul(t.yeni)).filter(c => !c.ok).map(c => c.ad);
+      S.set({
+        esik: t.yeni, esikTalebi: null,
+        esikGecmisi: st.esikGecmisi.concat([{ tarih: SIM.slice(0, 10), surum: "v1.0", degisiklik: `Bildirim eşiği ${yuzde(t.eski)} → ${yuzde(t.yeni)} (etki raporu ${t.id})${eksikOlcut.length ? " · sağlanmayan ölçüt: " + eksikOlcut.join("; ") : ""}`, onay: "Klinik Direktör · " + ref.trim() }]),
+      });
+      S.logla("Eşik değiştirildi", `${t.id}: ${yuzde(t.eski)} → ${yuzde(t.yeni)} · KD onayı: ${ref.trim()}`);
+      toast(`Yeni eşik ${yuzde(t.yeni)} yürürlükte. Pano ve bildirimler bu eşiği kullanıyor.`);
+      esikSecim = null; esikGerekce = ""; yonlendir();
+    });
   }
 
   // =====================================================================
@@ -769,6 +1060,10 @@
   // =====================================================================
   // EKRAN 7 — Model kartı ve şeffaflık
   // =====================================================================
+  function akisRozeti(ad) {
+    const k = S.get().kesinti;
+    return !k || k.kaynak !== ad ? '<span class="badge low">● akıyor</span>' : `<span class="badge ${k.dk >= 60 ? "high" : "mid"}">${k.dk >= 60 ? "▲" : "◆"} ${k.dk} dk veri yok</span>`;
+  }
   function modelKarti() {
     const sonVital = D.hastalar.flatMap(h => h.vitals).map(v => v.giris).sort().pop();
     const sonLab = D.hastalar.flatMap(h => h.labs).map(l => l.olcum).sort().pop();
@@ -791,16 +1086,16 @@
         <div class="stack">
           <div class="card"><h2>Veri kaynakları ve tazelik</h2>
             <div class="table-wrap"><table><thead><tr><th>Kaynak</th><th>Son veri</th><th>Hizmet düzeyi</th><th>Durum</th></tr></thead><tbody>
-              <tr><td>Hemşire bilgi sistemi (vital)</td><td class="num">${saat(sonVital)} (${sure(dkFark(sonVital))} önce)</td><td class="small">≤ 15 dk içinde gümüş katmanda</td><td><span class="badge low">● akıyor</span></td></tr>
-              <tr><td>Laboratuvar (H1-LIS)</td><td class="num">${saat(sonLab)} (${sure(dkFark(sonLab))} önce)</td><td class="small">≤ 15 dk</td><td><span class="badge low">● akıyor</span></td></tr>
-              <tr><td>HBYS (ADT, transfer)</td><td class="num">${saat(SIM)}</td><td class="small">etiket gecikmesi ≤ 2 sa</td><td><span class="badge low">● akıyor</span></td></tr>
+              <tr><td>Hemşire bilgi sistemi (vital)</td><td class="num">${saat(sonVital)} (${sure(dkFark(sonVital))} önce)</td><td class="small">≤ 15 dk içinde gümüş katmanda</td><td>${akisRozeti("Hemşire bilgi sistemi (vital)")}</td></tr>
+              <tr><td>Laboratuvar (H1-LIS)</td><td class="num">${saat(sonLab)} (${sure(dkFark(sonLab))} önce)</td><td class="small">≤ 15 dk</td><td>${akisRozeti("Laboratuvar (H1-LIS)")}</td></tr>
+              <tr><td>HBYS (ADT, transfer)</td><td class="num">${saat(SIM)}</td><td class="small">etiket gecikmesi ≤ 2 sa</td><td>${akisRozeti("HBYS (ADT, transfer)")}</td></tr>
               <tr><td>MDM çapraz tablo</td><td class="num">13.10.2027</td><td class="small">günlük</td><td><span class="badge low">● güncel</span></td></tr>
             </tbody></table></div>
             <p class="small muted">Veri akışı 30 dakika kesilirse tüm ekranlarda uyarı çıkar; 60 dakikada sistem güvenli moda geçer.</p>
           </div>
           <div class="card"><h2>Eşik ve sürüm geçmişi</h2>
             <div class="table-wrap"><table><thead><tr><th>Tarih</th><th>Sürüm</th><th>Değişiklik</th><th>Onay</th></tr></thead><tbody>
-            ${D.izleme.esik_gecmisi.map(e => `<tr><td class="num">${esc(e.tarih)}</td><td>${esc(e.surum)}</td><td class="small">${esc(e.degisiklik)}</td><td class="small">${esc(e.onay)}</td></tr>`).join("")}
+            ${D.izleme.esik_gecmisi.concat(S.get().esikGecmisi).map(e => `<tr><td class="num">${esc(e.tarih)}</td><td>${esc(e.surum)}</td><td class="small">${esc(e.degisiklik)}</td><td class="small">${esc(e.onay)}</td></tr>`).join("")}
             </tbody></table></div>
           </div>
           <div class="card"><h2>Prototip notu</h2><p class="small">Bu prototipteki skor, eğitilmiş bir model değil; <kbd>js/model.js</kbd> dosyasında açıkça yazılmış puan kurallarıdır. Tüm hasta verileri <kbd>scripts/sentetik_veri_uret.py</kbd> ile üretilmiştir.</p></div>
@@ -824,8 +1119,9 @@
         <p class="muted">Her görüntüleme, yanıt, güvenli mod ve itiraz işlemi değiştirilemez biçimde kaydedilir (AB YZ Yasası Madde 12). Hastalar yalnızca takma kimlikle görünür.</p></div>
         <div>${bireyselAcik ? `<span class="badge mid">Bireysel görünüm açık · bu erişim de kaydedildi</span>` : `<button class="btn" id="bireysel">Bireysel görünüm (olay incelemesi)</button>`}</div>
       </div>
-      <div class="grid g3" style="margin-bottom:1rem">
+      <div class="grid g4" style="margin-bottom:1rem">
         <div class="card kpi"><div class="label">Toplam kayıt</div><div class="value">${st.kayitlar.length}</div></div>
+        <div class="card kpi"><div class="label">Acil erişim (break-glass)</div><div class="value">${st.kayitlar.filter(k => k.tur === "Acil erişim (break-glass)").length}</div><div class="sub">her biri ertesi gün KVKK irtibat kişisine raporlanır</div></div>
         <div class="card kpi"><div class="label">Uyarı yanıtları (servis düzeyi)</div><div class="small">${Object.entries(ozet).map(([k, v]) => `${esc(k)}: <strong>${v}</strong>`).join("<br>") || "—"}</div></div>
         <div class="card"><div class="small"><strong>Kayıt politikası:</strong> Kişi kimlikleri varsayılan olarak gizlidir. Yalnızca bir hasta güvenliği olayının incelenmesinde, olay numarası ve gerekçeyle açılır (Bölüm 5).</div></div>
       </div>
@@ -853,14 +1149,72 @@
     }));
   }
 
-  // ---------- Erişim yok (ABAC) ----------
+  // ---------- Erişim yok (ekran düzeyi, role göre) ----------
   function erisimYok(rota) {
     const st = S.get();
     return `<div class="card" style="max-width:640px">
       <h1>Bu ekrana erişiminiz yok</h1>
       <p>${esc(S.ROLLER[st.rol].ad)} rolü "${esc(rota)}" ekranını göremez.</p>
-      <div class="callout neutral small">Erişim, rol ile birlikte servis ataması, vardiya ve tedavi ilişkisine göre belirlenir (ABAC, Yönetişim Dosyası Bölüm 6). Örneğin kalite yöneticisi hasta düzeyinde veri görmez; hekim mobil bildirim almaz.</div>
+      <div class="callout neutral small">Ekran düzeyinde erişim role göre belirlenir: örneğin kalite yöneticisi hasta düzeyinde veri görmez, hekim mobil bildirim almaz. Hasta düzeyinde ise rol yetmez; servis ataması, vardiya ve tedavi ilişkisi de kontrol edilir (ABAC, Yönetişim Dosyası Bölüm 6).</div>
       <div class="row" style="margin-top:.8rem"><a class="btn" href="#/">Rol seçimine dön</a></div></div>`;
+  }
+
+  // ---------- Hasta düzeyinde erişim (ABAC, Bölüm 6) ----------
+  // Prototipteki kullanıcıların öznitelikleri. Gerçekte personel–vardiya ana verisinden gelir (Bölüm 2).
+  const ATAMA = {
+    hemsire: { servisler: [D.servis.kod], vardiya: [8, 20], vardiyaAd: "gündüz, 08:00–20:00" },
+    hekim: { nobetServisleri: ["H1-DAH-03", "H1-DAH-04"] },
+  };
+  function erisimKontrol(h) {
+    const st = S.get();
+    const saatSim = parseInt(SIM.slice(11, 13), 10);
+    const kurallar = [];
+    if (st.rol === "hemsire") {
+      kurallar.push({ ad: "Rol: hemşire", ok: true });
+      kurallar.push({ ad: `Hastanın servisi (${h.servis}) bugünkü servis atamanızla (${ATAMA.hemsire.servisler.join(", ")}) aynı`, ok: ATAMA.hemsire.servisler.includes(h.servis) });
+      kurallar.push({ ad: `Vardiya saatleri içinde (${ATAMA.hemsire.vardiyaAd})`, ok: saatSim >= ATAMA.hemsire.vardiya[0] && saatSim < ATAMA.hemsire.vardiya[1] });
+    } else if (st.rol === "hekim") {
+      kurallar.push({ ad: "Rol: hekim", ok: true });
+      kurallar.push({ ad: `Hastanın sorumlu hekimi ya da servisinin nöbetçi hekimisiniz (nöbet: ${ATAMA.hekim.nobetServisleri.join(", ")})`, ok: ATAMA.hekim.nobetServisleri.includes(h.servis) });
+    } else {
+      kurallar.push({ ad: "Rol hasta düzeyinde veri görebilir", ok: false });
+    }
+    const kurallaUygun = kurallar.every(k => k.ok);
+    const acil = st.acilErisim[h.id] || null;
+    return { izin: kurallaUygun || !!acil, kurallaUygun, acil, kurallar };
+  }
+  function abacRed(h, e) {
+    return `<div class="card" style="max-width:760px">
+      <a href="#/pano" class="small">← Servis panosu</a>
+      <h1>Bu hastanın verisine erişiminiz yok</h1>
+      <p class="muted">${esc(h.servis)} · Yatak ${h.yatak} · ${esc(basHarf(h))}</p>
+      <p class="small">Bir hastanın skorunu görmek role değil, o hastayla tedavi ilişkinize bağlıdır (ABAC, Bölüm 6). Kontrol edilen kurallar:</p>
+      <div class="table-wrap"><table><thead><tr><th>Kural</th><th>Sonuç</th></tr></thead><tbody>
+        ${e.kurallar.map(k => `<tr><td class="small">${esc(k.ad)}</td><td>${k.ok ? '<span class="badge low">● sağlanıyor</span>' : '<span class="badge high">▲ sağlanmıyor</span>'}</td></tr>`).join("")}
+      </tbody></table></div>
+      <p class="small muted" style="margin-top:.5rem">Bu ret de denetim kaydına yazıldı.</p>
+      <h2 style="margin-top:1rem">Acil erişim (break-glass)</h2>
+      <p class="small">Hasta güvenliği gerektiriyorsa (ör. mola devri, komşu serviste acil çağrı) gerekçe yazarak erişimi açabilirsiniz. Her acil erişim değiştirilemez kayda yazılır ve <strong>ertesi gün KVKK irtibat kişisine otomatik raporlanır</strong>. Erişim vardiya sonunda kendiliğinden kapanır.</p>
+      <label class="field" for="bg-neden">Neden</label>
+      <select id="bg-neden"><option value="">Neden seçin…</option><option>Mola / vardiya devri: hastaya geçici olarak ben bakıyorum</option><option>Komşu serviste acil çağrı / hızlı yanıt</option><option>Diğer</option></select>
+      <label class="field" for="bg-aciklama">Açıklama</label>
+      <textarea id="bg-aciklama" placeholder="ör. DAH-04 sorumlu hemşiresi molada; hasta yakını nefes darlığı bildirdi"></textarea>
+      <label class="small" style="display:block;margin-top:.5rem"><input type="checkbox" id="bg-onay"> Bu erişimin kaydedileceğini ve KVKK irtibat kişisine raporlanacağını biliyorum.</label>
+      <div class="err" id="bg-hata"></div>
+      <div class="row" style="justify-content:flex-end;margin-top:.8rem"><a class="btn" href="#/pano">Panoya dön</a><button class="btn danger" id="bg-ac">Acil erişimi aç</button></div>
+    </div>`;
+  }
+  function abacRedBagla(h) {
+    $("#bg-ac").addEventListener("click", () => {
+      const neden = $("#bg-neden").value, aciklama = $("#bg-aciklama").value.trim();
+      if (!neden || aciklama.length < 15 || !$("#bg-onay").checked) { $("#bg-hata").textContent = "Neden seçin, en az 15 karakterlik açıklama yazın ve kayıt onayını işaretleyin."; return; }
+      const log = S.logla("Acil erişim (break-glass)", `${h.servis} Yatak ${h.yatak} · ${neden}: ${aciklama} · KVKK irtibat kişisine ertesi gün raporlanacak`, { hasta: h.takma_id, servis: h.servis, kvkkRaporu: true });
+      const st = S.get();
+      st.acilErisim[h.id] = { zaman: SIM, neden, aciklama, log: log.id };
+      S.kaydet();
+      toast(`Acil erişim açıldı (${log.id}). KVKK irtibat kişisine raporlanacak.`);
+      yonlendir();
+    });
   }
 
   // ---------- Yönlendirici ----------
@@ -878,11 +1232,24 @@
     }
     const ekranlar = {
       pano: [pano, panoBagla], hasta: [hastaEkrani, hastaBagla], bildirim: [bildirim, bildirimBagla],
-      itiraz: [itiraz, itirazBagla], izleme: [izleme, izlemeBagla], "hasta-bilgi": [hastaBilgi, hastaBilgiBagla],
+      itiraz: [itiraz, itirazBagla], izleme: [izleme, izlemeBagla], esik: [esikEkrani, esikBagla], "hasta-bilgi": [hastaBilgi, hastaBilgiBagla],
       "model-karti": [modelKarti, null], kayitlar: [kayitlar, kayitlarBagla],
     };
     const e = ekranlar[rota];
     if (!e) { app.innerHTML = `<div class="card"><h1>Sayfa bulunamadı</h1><a href="#/">Başa dön</a></div>`; return; }
+    // Hasta düzeyindeki ekranlarda ABAC kontrolü: rol yetmez, tedavi ilişkisi de gerekir.
+    if ((rota === "hasta" || rota === "bildirim") && param) {
+      const h = hastaBul(param);
+      if (h) {
+        const k = erisimKontrol(h);
+        if (!k.izin) {
+          app.innerHTML = abacRed(h, k); abacRedBagla(h);
+          S.logla("Erişim reddedildi (ABAC)", `${h.servis} Yatak ${h.yatak}: ${k.kurallar.filter(x => !x.ok).map(x => x.ad).join("; ")}`, { hasta: h.takma_id, servis: h.servis });
+          window.scrollTo(0, 0);
+          return;
+        }
+      }
+    }
     app.innerHTML = e[0](param);
     if (e[1]) e[1](param);
     window.scrollTo(0, 0);

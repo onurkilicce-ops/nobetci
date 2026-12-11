@@ -108,16 +108,19 @@ def lab(test, deger, birim, saat_once, kaynak="H1-LIS"):
 
 
 def hasta(yatak, yas, cinsiyet, neden, vitals, labs, senaryo=None, gebe=False, palyatif=False,
-          uyruk="TC", yatis_saat_once=48, ad=None):
+          uyruk="TC", yatis_saat_once=48, ad=None, servis=SERVIS["kod"], hemsire=None):
     if ad is None:
         ad = isim(cinsiyet)
+    if hemsire is None:
+        hemsire = HEMSIRELER[0]["id"] if yatak <= 8 else HEMSIRELER[1]["id"]
     return {
         "id": f"P{yatak:02d}",
         "takma_id": "hst_" + "".join(random.choice("0123456789abcdef") for _ in range(10)),
+        "servis": servis,
         "yatak": yatak, "ad": ad[0], "soyad": ad[1], "yas": yas, "cinsiyet": cinsiyet,
         "uyruk": uyruk, "gebe": gebe, "palyatif": palyatif, "yatis_nedeni": neden,
         "yatis": iso(SIM_SIMDI - timedelta(hours=yatis_saat_once)),
-        "hemsire": HEMSIRELER[0]["id"] if yatak <= 8 else HEMSIRELER[1]["id"],
+        "hemsire": hemsire,
         "vitals": vitals, "labs": labs, "senaryo": senaryo,
     }
 
@@ -220,7 +223,36 @@ for yatak, cinsiyet in zip([1, 4, 8, 10, 13], ["K", "K", "K", "E", "K"]):
                            "Hipertansif atak sonrası izlem", "Gastrointestinal kanama sonrası izlem"])
     hastalar.append(hasta(yatak, yas, cinsiyet, neden, vitals, labs))
 
+# --- Sonradan eklenen senaryo hastaları ------------------------------------------
+# Rastgele sayı üreticisinin sırası bozulmasın diye bu hastalar dolgu hastalardan
+# SONRA eklenir; böylece yukarıdaki hastaların verisi önceki sürümle birebir aynı kalır.
+
+# Yatak 17: son ölçümde solunum sayısı girilmemiş -> "eksik vital normal vital değildir"
+# (Bölüm 3, tamlık; metrik 5). Önceki ölçümlerde solunum sayısı yükseliyor; eksik değer
+# normal sayılsaydı risk olduğundan düşük görünürdü.
+hastalar.append(hasta(17, 68, "E", "Kronik böbrek hastalığı, sıvı yüklenmesi", [
+    vital(19, 18, 96, False, 142, 84, 36.9),
+    vital(13, 19, 95, False, 136, 90, 37.0),
+    vital(7, 22, 94, True, 128, 96, 37.2),
+    vital(2, None, 93, True, 122, 102, 37.3),
+], [lab("kreatinin", 3.1, "mg/dL", 5), lab("lokosit", 9.8, "10³/µL", 5), lab("potasyum", 5.6, "mmol/L", 5)],
+    senaryo="Eksik vital: son ölçümde solunum sayısı girilmemiş", ad=("Kerem", "Yılmaz")))
+
 hastalar.sort(key=lambda h: h["yatak"])
+
+# --- Komşu servisin hastası (ABAC ve acil erişim gösterimi) -----------------------
+# Hemşire D. Arı'nın bugünkü servis ataması H1-DAH-03'tür; H1-DAH-04'teki bu hastayla
+# tedavi ilişkisi yoktur. Hasta panoda görünmez; açılmak istendiğinde ABAC kuralları
+# reddeder ve gerekirse gerekçeli acil erişim (break-glass) açılır (Bölüm 6).
+# Dahiliye nöbetçi hekimi ise iki serviste de nöbetçi olduğu için kurallara uygundur.
+# Öykü, GB-198 itirazındaki KOAH hastasıyla aynıdır (bazal SpO2 %89-90).
+diger_servis_hastalar = [hasta(22, 72, "E", "KOAH alevlenmesi", [
+    vital(14, 21, 90, True, 132, 92, 37.1),
+    vital(8, 22, 89, True, 128, 96, 37.2),
+    vital(2, 22, 89, True, 126, 98, 37.3),
+], [lab("laktat", 1.3, "mmol/L", 6), lab("kreatinin", 92, "µmol/L", 6), lab("lokosit", 9.1, "10³/µL", 6)],
+    senaryo="Komşu servis hastası: ABAC reddi ve acil erişim", ad=("Hasan", "Aydın"),
+    servis="H1-DAH-04", hemsire="HMS-11")]
 
 # --- İzleme paneli verileri ----------------------------------------------------
 haftalar = [f"H{i}" for i in range(1, 13)]
@@ -268,6 +300,14 @@ izleme = {
         {"metrik": "MPI mükerrer kayıt", "deger": "%0,04", "esik": "≤ %0,1", "durum": "uygun", "sorumlu": "MDM veri gözetmeni"},
         {"metrik": "Etiket gecikmesi (YB transferi)", "deger": "1 sa 20 dk", "esik": "≤ 2 sa", "durum": "uygun", "sorumlu": "Bilgi İşlem"},
     ],
+    # 30 dakikalık yanıt penceresi (iş sözlüğü: "Uyarı yanıtı"). Servis düzeyinde toplu;
+    # kişi bazında rapor yoktur (Bölüm 5, kayıtların kullanımı). En düşük oran, alarm
+    # bütçesini aşan H2-DAH-01'dedir: yanıtsızlık bireysel değil sistem sinyalidir.
+    "yanit_penceresi": [
+        {"servis": "H1-DAH-03", "oran": 0.91, "medyan_dk": 12}, {"servis": "H1-DAH-04", "oran": 0.88, "medyan_dk": 14},
+        {"servis": "H1-GCR-02", "oran": 0.94, "medyan_dk": 9}, {"servis": "H2-DAH-01", "oran": 0.72, "medyan_dk": 24},
+        {"servis": "H2-KRD-01", "oran": 0.84, "medyan_dk": 17}, {"servis": "H2-GCR-01", "oran": 0.90, "medyan_dk": 11},
+    ],
     "gecersiz_kilma": [
         {"neden": "Klinik tablo biliniyor, plan var", "adet": 41},
         {"neden": "Kronik bulgu (ör. KOAH'ta düşük SpO₂)", "adet": 27},
@@ -283,12 +323,28 @@ izleme = {
         {"tarih": "2027-07-22", "surum": "v1.0", "degisiklik": "İlk eşik: %30 (alarm bütçesi 2/vardiya)", "onay": "Klinik Direktör, kurul 07/2027"},
         {"tarih": "2027-09-02", "surum": "v1.0", "degisiklik": "Bildirim tekrar süresi 2 sa → 4 sa", "onay": "Klinik Direktör, kurul 09/2027"},
     ],
+    # Eşik etki tablosu: model teknik sorumlusunun etki raporu için doğrulama
+    # kümesinde hesapladığı varsayılan değerler (Bölüm 5, "Teknik derinlik" çatışması).
+    # Elle seçilmiş sentetik değerlerdir. %30 satırı izleme panelindeki son hafta ve
+    # H1-DAH-03 alarm yüküyle tutarlıdır. Alt grup farkı = en düşük alt grup duyarlılığı
+    # ile genel duyarlılık arasındaki fark (puan); 18–44 yaş grubu genç ve yaş katkısı
+    # olmadığı için yüksek eşiklerde daha çok kaçırılır.
+    "esik_etki": [
+        {"esik": e, "bildirim": b, "ppv": p, "duyarlilik": d, "news2_duyarlilik": n, "alt_grup_fark": f}
+        for e, b, p, d, n, f in [
+            (0.15, 3.9, 0.12, 0.84, 0.76, 5), (0.20, 2.9, 0.15, 0.78, 0.69, 6),
+            (0.25, 2.1, 0.18, 0.72, 0.63, 7), (0.30, 1.6, 0.20, 0.66, 0.57, 8),
+            (0.35, 1.2, 0.23, 0.60, 0.51, 9), (0.40, 0.9, 0.26, 0.54, 0.45, 10),
+            (0.45, 0.75, 0.28, 0.48, 0.40, 11), (0.50, 0.6, 0.31, 0.43, 0.35, 12),
+            (0.55, 0.5, 0.33, 0.38, 0.31, 13), (0.60, 0.4, 0.36, 0.33, 0.27, 14),
+        ]
+    ],
 }
 
 veri = {
     "uretim": {"tohum": SEED, "simulasyon_saati": iso(SIM_SIMDI), "uyari": "Tüm veriler sentetiktir; gerçek kişilere ait değildir."},
     "servis": SERVIS, "hemsireler": HEMSIRELER, "lab_katalog": LAB_KATALOG,
-    "hastalar": hastalar, "izleme": izleme,
+    "hastalar": hastalar, "diger_servis_hastalar": diger_servis_hastalar, "izleme": izleme,
 }
 
 kok = Path(__file__).resolve().parent.parent / "data"
