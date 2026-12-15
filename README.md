@@ -46,6 +46,11 @@ Sunum öncesi demo durumunu temizlemek için giriş ekranındaki **Demo verisini
 | 7 | Model kartı, veri kaynakları, eşik geçmişi | `#/model-karti` | hemşire, hekim, kalite |
 | 8 | Denetim kaydı | `#/kayitlar` | kalite yöneticisi |
 | 9 | Eşik yönetimi ve etki raporu | `#/esik` | kalite yöneticisi (teknik sorumlu + Klinik Direktör adımları) |
+| 10 | Veri kalitesi kontrol paneli | `#/veri-kalitesi` | kalite yöneticisi |
+
+**Veri kalitesi demosu** için Kalite yöneticisi → Veri kalitesi yolunu izleyin. Eksik ölçüm satırında **Sorumluya ata** düğmesine basın. Durum filtresinde **Atandı** seçeneğini açıp incelemeyi tamamlayın. İşlemleri Denetim kaydı ekranında görebilirsiniz. CSV tüm kontrollerin özetini içerir.
+
+Panel servisteki son ölçümleri ve simülasyon saatine kadar gelen laboratuvar sonuçlarını kullanır. İzleme sayfasındaki hazır özetle kapsamı farklıdır. Takip sorun türü bazında yapılır. Atamalar yereldir ve hasta verilerini değiştirmez.
 
 Erişim iki düzeyde kontrol edilir (Yönetişim Dosyası Bölüm 6):
 

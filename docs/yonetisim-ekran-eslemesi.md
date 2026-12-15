@@ -76,6 +76,8 @@ Prototip sekiz öğenin **sekizini de** içerir.
 | 9 Eşik yönetimi | Alarm bütçesini aşan eşik onaylanamaz | 3 | "Hassasiyet mi, alarm yükü mü?": KD kısıtı tek başına değiştiremez | 5 |
 | 9 Eşik yönetimi | "Hiçbir eşik beş ölçütü birlikte sağlamıyor": adillik sorunu eşikle çözülmez (S2-0418) | 7 | Fırsat eşitliği metriği | 7 |
 | 9 Eşik yönetimi | Teknik sorumlu ve Klinik Direktör adımları ayrı kartlarda (görev ayrılığı) | 3 | Model sahibi ile teknik sorumlunun ayrı kişiler olması | 5 |
+| 10 Veri kalitesi | Eksiksizlik, güncellik, geçerlilik ve birim uyumu için uygun kayıt oranları ve kimlik bilgisi içermeyen CSV | 7 | Servis verisinden hesaplanan kontroller ve önerilen işlemler | 3 |
+| 10 Veri kalitesi | Sorun türüne göre sorumluya atama, incelemeyi tamamlama ve yeniden açma | 3 | Her durum değişikliği denetim kaydına yazılır | 5, 8 |
 
 ## Prototipte olup Yönetişim Dosyası'na işlenmesi gerekenler
 

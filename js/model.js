@@ -221,7 +221,7 @@
   }
 
   window.NobetciModel = {
-    skorla, gecmis, news2, eksikEtkisi, esikAyarla, ETIKET, BAYAT_SAAT, MODEL_SURUM, TABAN, sekil,
+    skorla, gecmis, news2, eksikEtkisi, esikAyarla, ETIKET, TEMEL_VITALLER, BAYAT_SAAT, MODEL_SURUM, TABAN, sekil,
     VARSAYILAN_ESIK: 0.30,
     get ESIK_BILDIRIM() { return esikBildirim; },
     get ESIK_IZLE() { return esikIzle(); },

@@ -112,7 +112,8 @@
 
   // ---------- Üst çubuk ve bannerlar ----------
   const NAV = [
-    ["pano", "Servis panosu"], ["izleme", "İzleme"], ["esik", "Eşik yönetimi"], ["itiraz", "Geri bildirim"],
+    ["pano", "Servis panosu"], ["izleme", "İzleme"], ["veri-kalitesi", "Veri kalitesi"],
+    ["esik", "Eşik yönetimi"], ["itiraz", "Geri bildirim"],
     ["kayitlar", "Denetim kaydı"], ["model-karti", "Model kartı"], ["hasta-bilgi", "Hasta bilgisi"],
   ];
   function ustCubuk(rota) {
@@ -729,8 +730,100 @@
   }
 
   // =====================================================================
-  // EKRAN 5 — Yönetici izleme paneli
+  // EKRAN 10 — Veri kalitesi kontrol paneli
   // =====================================================================
+  // Servisin anlık görünümü. İzleme ekranındaki dönemsel özetten bağımsızdır.
+  function kaliteOlc() {
+    const liste = skorlar();
+    const lab = D.hastalar.flatMap(h => h.labs.filter(l => l.olcum <= SIM));
+    const say = test => liste.filter(({ s }) => test(s)).length;
+    const olcum = say(s => s.sonVital);
+    const eksik = say(s => M.TEMEL_VITALLER.some(k => s.sonVital?.[k] == null));
+    const eski = say(s => s.tazelikDk > M.BAYAT_SAAT * 60);
+    const hatali = say(s => s.sorunlar.length);
+    const karantina = lab.filter(l => l.durum === "karantina").length;
+    return [
+      ["tam", "Eksiksiz kayıt", liste.length, eksik, "Eksik ölçüm", "Hemşirelik hizmetleri müdürü",
+        "Beş temel vital bulgu ve bilinç alanını kontrol edin. Eksikleri kaynak sistemde doğrulayın."],
+      ["yeni", "Güncel ölçüm", olcum, eski, "Eski ölçüm", "Servis sorumlu hemşiresi",
+        `Son ölçümü ${M.BAYAT_SAAT} saatten eski kayıtların ölçüm ve giriş zamanlarını karşılaştırın.`],
+      ["aralik", "Geçerlilik kontrolü", olcum, hatali, "Aralık dışı değer", "Klinik veri gözetmeni",
+        "Modelin aralık kontrolüne takılan değerleri kaynağıyla karşılaştırın. Eksik alanlar ayrı izlenir."],
+      ["lab", "Birim uyumu", lab.length, karantina, "Karantinadaki sonuç", "Laboratuvar veri gözetmeni",
+        "Laboratuvar birimini ve dönüşüm kuralını doğrulayın. Karantinadaki sonuçları skora katmayın."],
+    ].map(([id, ad, toplam, sorun, neden, sorumlu, eylem]) => ({
+      id, ad, toplam, sorun, neden, sorumlu, eylem, birim: id === "lab" ? "laboratuvar sonucu" : "kayıt",
+      durum: S.get().kaliteTakip[id] || "Açık",
+    }));
+  }
+
+  function kalitePaneli() {
+    const metrikler = kaliteOlc();
+    return `<div class="row" style="justify-content:space-between">
+      <h1>Veri kalitesi kontrol paneli</h1>
+      <button class="btn" id="kalite-csv">CSV indir</button></div>
+      <p class="muted">${esc(D.hastalar[0]?.servis || "Servis")} · ${D.hastalar.length} sentetik hasta · ${tarihSaat(SIM)} itibarıyla</p>
+      <div class="grid g4">${metrikler.map(m => {
+        const uygun = m.toplam - m.sorun;
+        return `<div class="card kpi"><div class="label">${m.ad}</div>
+          <div class="value">${m.toplam ? "%" + (100 * uygun / m.toplam).toLocaleString("tr-TR", { maximumFractionDigits: 1 }) : "—"}</div>
+          ${m.toplam ? `<progress style="width:100%;accent-color:var(--accent)" aria-label="${m.ad}" value="${uygun}" max="${m.toplam}"></progress>
+          <div class="sub">${uygun} / ${m.toplam} ${m.birim} uygun</div>` : "Veri yok"}</div>`;
+      }).join("")}</div>
+      <p class="small muted">İlk üç kontrol her hastanın son ölçümünü kullanır. Ölçümü olmayan kayıt yalnızca eksiksizlik hesabına girer.
+      Birim uyumu tüm laboratuvar sonuçlarını kapsar. Aynı kayıt birden fazla kontrolde sorun gösterebilir.</p>
+      <section class="card">
+        <div class="row" style="justify-content:space-between"><h2>İnceleme listesi</h2>
+        <label>Durum <select id="kalite-filtre"><option>Tümü</option><option>Açık</option><option>Atandı</option><option>İncelendi</option></select></label></div>
+        <div class="table-wrap"><table><thead><tr><th>Sorun</th><th>Önerilen işlem</th><th>Sorumlu</th><th>Durum</th><th>İşlem</th></tr></thead>
+        <tbody id="kalite-liste"></tbody></table></div>
+        <p class="small muted">Atamalar bu tarayıcıda simüle edilir. İncelemeyi tamamlamak kaynak veriyi ve oranları değiştirmez.
+        <a href="#/kayitlar">Denetim kaydını aç →</a></p>
+        <div role="status" id="kalite-mesaj"></div>
+      </section>`;
+  }
+
+  function kaliteBagla() {
+    const filtre = $("#kalite-filtre"), tablo = $("#kalite-liste");
+    const adim = {
+      "Açık": ["Sorumluya ata", "Atandı"],
+      "Atandı": ["İncelemeyi tamamla", "İncelendi"],
+      "İncelendi": ["Yeniden aç", "Açık"],
+    };
+    function listele() {
+      const satirlar = kaliteOlc().filter(m => m.sorun && (filtre.value === "Tümü" || filtre.value === m.durum));
+      tablo.innerHTML = satirlar.map(m => `<tr><td><strong>${m.neden}</strong><br>${m.sorun} ${m.birim}</td>
+        <td class="small">${m.eylem}</td><td>${m.sorumlu}</td>
+        <td><span class="badge ${m.durum === "Açık" ? "high" : m.durum === "Atandı" ? "mid" : "low"}">${m.durum}</span></td>
+        <td><button class="btn" data-kontrol="${m.id}">${adim[m.durum][0]}</button></td></tr>`).join("")
+        || '<tr><td colspan="5">Bu görünümde inceleme yok.</td></tr>';
+    }
+    filtre.onchange = listele;
+    tablo.onclick = e => {
+      const m = kaliteOlc().find(x => x.id === e.target.dataset.kontrol);
+      if (!m || S.get().rol !== "kalite") return;
+      const yeni = adim[m.durum][1];
+      S.set({ kaliteTakip: { ...S.get().kaliteTakip, [m.id]: yeni } });
+      const mesaj = `${m.neden} · ${m.sorumlu} · ${m.durum} → ${yeni}`;
+      S.logla("Veri kalitesi incelemesi", mesaj);
+      $("#kalite-mesaj").textContent = mesaj;
+      listele();
+    };
+    listele();
+    $("#kalite-csv").onclick = () => {
+      const veri = [["Simülasyon zamanı", "Kontrol", "Birim", "Toplam", "Sorun", "Sorumlu", "Durum"],
+        ...kaliteOlc().map(m => [SIM, m.ad, m.birim, m.toplam, m.sorun, m.sorumlu, m.sorun ? m.durum : "—"])];
+      const csv = veri.map(r => r.join(";")).join("\r\n");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" }));
+      a.download = "veri-kalitesi.csv";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      S.logla("Veri kalitesi", "Toplu CSV raporu oluşturuldu");
+    };
+  }
+
+  // EKRAN 5 — Yönetici izleme paneli
   function izleme() {
     const I = D.izleme, st = S.get();
     const sonPPV = I.ppv[I.ppv.length - 1], sonDuy = I.duyarlilik[I.duyarlilik.length - 1], sonN2 = I.news2_duyarlilik[I.news2_duyarlilik.length - 1];
@@ -819,6 +912,7 @@
 
       <div class="card" style="margin-top:1rem">
         <h2>Veri kalitesi (Bölüm 3 metrikleri)</h2>
+        <p><a href="#/veri-kalitesi">Servisteki veri sorunlarını incele →</a></p>
         <div class="table-wrap"><table><thead><tr><th>Metrik</th><th>Şu an</th><th>Eşik</th><th>Durum</th><th>Sorumlu rol</th></tr></thead><tbody>
           ${I.veri_kalitesi.map(v => `<tr><td>${esc(v.metrik)}</td><td class="num">${esc(v.deger)}</td><td class="num">${esc(v.esik)}</td><td>${v.durum === "ihlal" ? '<span class="badge high">▲ ihlal</span>' : '<span class="badge low">● uygun</span>'}</td><td class="small">${esc(v.sorumlu)}</td></tr>`).join("")}
         </tbody></table></div>
@@ -1231,6 +1325,7 @@
       app.innerHTML = ""; yzBildirimi(st.rol, yonlendir); return;
     }
     const ekranlar = {
+      "veri-kalitesi": [kalitePaneli, kaliteBagla],
       pano: [pano, panoBagla], hasta: [hastaEkrani, hastaBagla], bildirim: [bildirim, bildirimBagla],
       itiraz: [itiraz, itirazBagla], izleme: [izleme, izlemeBagla], esik: [esikEkrani, esikBagla], "hasta-bilgi": [hastaBilgi, hastaBilgiBagla],
       "model-karti": [modelKarti, null], kayitlar: [kayitlar, kayitlarBagla],
