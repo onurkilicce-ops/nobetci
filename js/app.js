@@ -114,6 +114,7 @@
   const NAV = [
     ["pano", "Servis panosu"], ["izleme", "İzleme"], ["veri-kalitesi", "Veri kalitesi"],
     ["esik", "Eşik yönetimi"], ["itiraz", "Geri bildirim"],
+    ["veri-sozlugu", "Veri sözlüğü"],
     ["kayitlar", "Denetim kaydı"], ["model-karti", "Model kartı"], ["hasta-bilgi", "Hasta bilgisi"],
   ];
   function ustCubuk(rota) {
@@ -761,6 +762,7 @@
     const metrikler = kaliteOlc();
     return `<div class="row" style="justify-content:space-between">
       <h1>Veri kalitesi kontrol paneli</h1>
+      <a href="#/veri-sozlugu">Veri sözlüğünü aç →</a>
       <button class="btn" id="kalite-csv">CSV indir</button></div>
       <p class="muted">${esc(D.hastalar[0]?.servis || "Servis")} · ${D.hastalar.length} sentetik hasta · ${tarihSaat(SIM)} itibarıyla</p>
       <div class="grid g4">${metrikler.map(m => {
@@ -1326,6 +1328,7 @@
     }
     const ekranlar = {
       "veri-kalitesi": [kalitePaneli, kaliteBagla],
+      "veri-sozlugu": [window.Sozluk.ekran, window.Sozluk.bagla],
       pano: [pano, panoBagla], hasta: [hastaEkrani, hastaBagla], bildirim: [bildirim, bildirimBagla],
       itiraz: [itiraz, itirazBagla], izleme: [izleme, izlemeBagla], esik: [esikEkrani, esikBagla], "hasta-bilgi": [hastaBilgi, hastaBilgiBagla],
       "model-karti": [modelKarti, null], kayitlar: [kayitlar, kayitlarBagla],
