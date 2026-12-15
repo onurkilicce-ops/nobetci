@@ -49,6 +49,8 @@ Sunum öncesi demo durumunu temizlemek için giriş ekranındaki **Demo verisini
 | 10 | Veri kalitesi kontrol paneli | `#/veri-kalitesi` | kalite yöneticisi |
 | 11 | İnteraktif veri sözlüğü | `#/veri-sozlugu` | hemşire, hekim, kalite yöneticisi |
 
+**Veri soy ağacı demosu** için Hemşire → Servis panosu → Yatak 3 → Verinin Yolculuğu yolunu izleyin. Üç kaynağı ve işlem adımlarını seçin. Yanıt kaydettikten sonra İnsan kararı ve Denetim kaydı adımlarına tekrar bakın. Yatak 15 birim karantinasını, Yatak 17 eksik ölçümü gösterir. Akış mevcut skorun hesaplanmasını ve kayıtlı olayları yan yana sunar. Geçmiş skorların değişmez bir arşivi tutulmaz.
+
 **Veri sözlüğü demosu** için Veri sözlüğü menüsünde `hr` arayın ve Nabız satırını açın. Tanımı, birimi, sorumlu rolü ve prototipin kabul aralığını inceleyin. **Temizle** ile aramayı sıfırlayın. **Laboratuvar** ve **Skora girmez** filtrelerini birlikte seçtiğinizde potasyum ve CRP görünür. Sözlük hasta değerlerini göstermez. Sorumlu roller prototip için önerilmiştir.
 
 **Veri kalitesi demosu** için Kalite yöneticisi → Veri kalitesi yolunu izleyin. Eksik ölçüm satırında **Sorumluya ata** düğmesine basın. Durum filtresinde **Atandı** seçeneğini açıp incelemeyi tamamlayın. İşlemleri Denetim kaydı ekranında görebilirsiniz. CSV tüm kontrollerin özetini içerir.

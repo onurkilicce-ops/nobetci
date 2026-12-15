@@ -448,18 +448,108 @@
         <a href="#/pano" class="small">← Servis panosu</a>
         <h1>Yatak ${h.yatak} · ${esc(h.ad)} ${esc(h.soyad)}</h1>
         <p class="muted">${h.yas} yaş · ${h.cinsiyet === "K" ? "Kadın" : "Erkek"} · ${esc(h.yatis_nedeni)}${servisNotu} · yatış ${tarihSaat(h.yatis)} · takma kimlik <kbd>${esc(h.takma_id)}</kbd></p>
-      </div></div>
+      </div><button class="btn primary" id="soy-ac" aria-expanded="false" aria-controls="yolculuk">Verinin Yolculuğu</button></div>
       ${acilBanner}
+      <section id="yolculuk" class="card" hidden></section>
       <div class="split">
         <div class="stack">${riskKart}${news2Kart}${eylemler}</div>
         <div class="stack">${eksikKart}${neden}${egilim}${kaynakKart}</div>
       </div>`;
   }
+  // Hasta detayının erişim kontrolünü paylaşır. Kaynaklar aynı simülasyon anına aittir.
+  function yolculuk(h, s) {
+    const st = S.get(), v = s.sonVital;
+    const labs = h.labs.filter(l => l.olcum <= SIM);
+    const bildirim = st.bildirimler[h.id], yanit = st.yanitlar[h.id], yd = yanitDurumu(h);
+    const kayitlar = st.kayitlar.filter(k => k.hasta === h.takma_id && k.servis === h.servis);
+    const aktif = !st.guvenliMod && s.durum === "skor";
+    const neden = st.guvenliMod ? "Güvenli mod açık" : ({
+      "veri-yok": "Ölçüm yok", bayat: `Ölçüm ${M.BAYAT_SAAT} saatten eski`,
+      "kapsam-disi": s.kapsamNedeni, palyatif: "Palyatif bakım",
+    })[s.durum];
+    const sorunlar = s.sorunlar.map(x => x.mesaj);
+    if (v) {
+      for (const k of M.TEMEL_VITALLER) {
+        if (v[k] == null) sorunlar.push(M.ETIKET[k] + " girilmedi.");
+      }
+    } else sorunlar.push("Vital bulgu kaydı yok.");
+    const asamalar = [];
+    function ekle(ad, ozet, sorumlu, aciklama, satirlar = []) {
+      asamalar.push({ ad, ozet, sorumlu, aciklama, satirlar });
+    }
+    ekle("Hastane bilgi sistemi", "HBYS", "Klinik veri gözetmeni",
+      "Yaş ve bakım bilgileri model kapsamını belirler. Yaş ayrıca risk hesabına girer.",
+      [`Yaş · ${h.yas}`, `Servis · ${h.servis}`, `Yatış · ${tarihSaat(h.yatis)}`,
+       `Gebelik · ${h.gebe ? "Evet" : "Hayır"} / Palyatif bakım · ${h.palyatif ? "Evet" : "Hayır"}`]);
+    ekle("Laboratuvar", `${labs.length} sonuç`, "Laboratuvar veri gözetmeni",
+      "Kaynak sistemden gelen ham değerler aşağıda gösterilir. Son 24 saatteki laktat, kreatinin ve lökosit sonuçları skor için değerlendirilir.",
+      labs.map(l => `${l.ad} · ${l.ham_deger} ${l.ham_birim || "(birim yok)"} · ${l.kaynak} · ${tarihSaat(l.olcum)}`));
+    const birimler = { rr: "soluk/dk", spo2: "%", sbp: "mmHg", hr: "atım/dk", ates: "°C" };
+    ekle("Hemşire girişi", v ? saat(v.olcum) : "Kayıt yok", "Servis hemşiresi",
+      v ? `Ölçüm ${tarihSaat(v.olcum)} · Sisteme giriş ${tarihSaat(v.giris)}. Güncellik ölçüm anından hesaplanır.` : "Ölçüm bulunamadı.",
+      v ? [...M.TEMEL_VITALLER, "o2"].map(k => {
+        const deger = k === "o2" ? (v[k] ? "Var" : "Yok") : v[k] + " " + (birimler[k] || "");
+        return `${M.ETIKET[k]} · ${v[k] == null ? "Girilmedi" : deger}`;
+      }) : []);
+    ekle("Veri kalite kontrolü", sorunlar.length ? `${sorunlar.length} bulgu` : "Kaynak kontrolü", "Klinik veri gözetmeni",
+      "Temel alanlar ve modelin bildirdiği veri sorunları kontrol edilir. Eksik değerler normal kabul edilmez.",
+      [v ? `Son ölçüm ${sure(s.tazelikDk)} önce` : "", ...sorunlar, ...s.eksik.map(x => "Skorda eksik · " + x)].filter(Boolean));
+    ekle("Veri standardizasyonu", `${labs.filter(l => l.durum === "dönüştürüldü").length} dönüşüm`, "Laboratuvar veri gözetmeni",
+      "Laboratuvar kayıtlarındaki birim eşlemeleri gösterilir. Karantinadaki sonuçlar skora girmez.",
+      labs.map(l => `${l.ad} · ${l.ham_deger} ${l.ham_birim || "(birim yok)"} → ${l.durum === "karantina" ? "Karantina" : l.deger + " " + l.birim + " · " + l.durum}`));
+    ekle("Risk hesaplama", aktif ? `${s.katkilar.length} girdi` : "Devre dışı", "Model teknik sorumlusu",
+      aktif ? `${s.modelSurum} · Prototip, ${M.TABAN} taban değerine katkıları ekleyip toplamı lojistik fonksiyonla olasılığa çevirir. Katkılar yüzde puanı değildir.` : neden,
+      aktif ? s.katkilar.map(k => `${k.etiket} · ${k.deger} ${k.birim} · katkı ${k.katki.toFixed(2)} · ${k.kaynak.sistem} ${tarihSaat(k.kaynak.olcum)}`) : []);
+    ekle("Risk skoru", aktif ? yuzde(s.risk) : "Skor yok", "Model teknik sorumlusu",
+      aktif ? `12 saatlik risk ${yuzde(s.risk)} · Belirsizlik aralığı ${yuzde(s.bant[0])}–${yuzde(s.bant[1])}. Güncel bildirim eşiği ${yuzde(M.ESIK_BILDIRIM)}.` : neden);
+    ekle("Hemşire bildirimi", bildirim ? "Gönderildi" : "Kayıt yok", "Bildirim sistemi",
+      bildirim ? `${tarihSaat(bildirim.zaman)} · Alıcı ${bildirim.kime} · Yanıt süresi ${YANIT_PENCERESI_DK} dakika.` :
+      "Bu vardiyada gönderilmiş bildirim kaydı yok. Eşik karşılaştırması tek başına gönderim kanıtı değildir.");
+    ekle("İnsan kararı", yanit ? "Kaydedildi" : yd?.durum === "yanitsiz" ? "Süre aşıldı" : bildirim ? "Yanıt bekleniyor" : "Kayıt yok",
+      "Hemşire veya hekim", yanit ? `${tarihSaat(yanit.zaman)} · ${yanit.secim} · ${yanit.gerekce}` : "Bu hasta için henüz bir değerlendirme kaydedilmedi.");
+    ekle("Denetim kaydı", `${kayitlar.length} işlem`, "Kalite yöneticisi",
+      "Bu hastanın takma kimliği ve servisiyle eşleşen olaylar gösterilir.",
+      kayitlar.map(k => `${tarihSaat(k.zaman)} · ${k.tur} · ${k.rol} · ${k.id}`));
+
+    const dugme = (a, i) => `<button type="button" data-adim="${i}" aria-controls="adim-detay" aria-pressed="false">
+      <strong>${esc(a.ad)}</strong><span>${esc(a.ozet)}</span></button>`;
+    const kutu = $("#yolculuk");
+    kutu.innerHTML = `<h2>Verinin yolculuğu · Yatak ${esc(h.yatak)}</h2>
+      <p class="small muted">Kaynağı veya işlem adımını seçin. Skor güncel hesaplamayı, bildirim ve kararlar kayıtlı olayları gösterir.</p>
+      <div class="grid g2"><div class="soy-akis">
+        <div class="soy-kaynak">${asamalar.slice(0, 3).map(dugme).join("")}</div>
+        ${asamalar.slice(3).map((a, i) => dugme(a, i + 3)).join("")}
+      </div><div id="adim-detay" aria-live="polite"></div></div>`;
+    const sec = b => {
+      const a = asamalar[b.dataset.adim];
+      kutu.querySelectorAll("[data-adim]").forEach(x => x.setAttribute("aria-pressed", String(b === x)));
+      $("#adim-detay").innerHTML = `<h2>${esc(a.ad)}</h2><p class="small muted">Sorumlu · ${esc(a.sorumlu)}</p>
+        <p>${esc(a.aciklama)}</p>${a.satirlar.map(x => `<div class="small">${esc(x)}</div>`).join("")}
+        <p><a href="#/veri-sozlugu">Veri sözlüğünü aç →</a></p>`;
+    };
+    kutu.querySelectorAll("[data-adim]").forEach(b => b.onclick = () => {
+      sec(b);
+      const detay = $("#adim-detay");
+      detay.scrollTop = 0;
+      if (window.matchMedia("(max-width: 900px)").matches) detay.scrollIntoView({ block: "nearest" });
+    });
+    sec(kutu.querySelector('[data-adim="3"]'));
+  }
+
   function hastaBagla(id) {
     const h = hastaBul(id);
     if (!h) return;
     const acil = !erisimKontrol(h).kurallaUygun;
     S.logla(acil ? "Hasta detayı görüntülendi (acil erişim)" : "Hasta detayı görüntülendi", `${h.servis !== D.servis.kod ? h.servis + " " : ""}Yatak ${h.yatak} gerekçe paneli açıldı`, { hasta: h.takma_id, servis: h.servis });
+    $("#soy-ac").onclick = () => {
+      const kutu = $("#yolculuk");
+      if (kutu.hidden) {
+        S.logla("Veri soy ağacı görüntülendi", "Verinin Yolculuğu açıldı", { hasta: h.takma_id, servis: h.servis });
+        yolculuk(h, M.skorla(h, SIM));
+      }
+      kutu.hidden = !kutu.hidden;
+      $("#soy-ac").setAttribute("aria-expanded", String(!kutu.hidden));
+    };
     const y = $("#yanit-ver");
     if (y) y.addEventListener("click", () => modal(`<h2>Yatak ${h.yatak} · uyarı yanıtı</h2><div id="yanit-alani"></div>`, (el, kapat) => {
       yanitFormu(el.querySelector("#yanit-alani"), h, () => { kapat(); yonlendir(); });
