@@ -14,6 +14,7 @@
     esikTalebi: null,           // KD onayı bekleyen eşik değişikliği ve etki raporu
     esikGecmisi: [],            // bu tarayıcıda onaylanan eşik değişiklikleri
     acilErisim: {},             // hastaId -> acil erişim (break-glass) kaydı
+    kaliteTakip: {},
     kesinti: null,              // demo: { kaynak, dk } — veri akışı kesintisi (sessiz hata)
     ekOlaylar: [],              // bu tarayıcıda açılan olaylar (ör. otomatik S1)
     guvenliMod: false,
@@ -69,7 +70,7 @@
   const ROLLER = {
     hemsire: { ad: "Hemşire", kim: "Hemşire D. Arı · H1-DAH-03 · gündüz vardiyası", rotalar: ["pano", "hasta", "bildirim", "itiraz", "model-karti", "hasta-bilgi"] },
     hekim: { ad: "Hekim", kim: "Dr. B. Uslu · Dahiliye nöbetçi hekimi", rotalar: ["pano", "hasta", "itiraz", "model-karti", "hasta-bilgi"] },
-    kalite: { ad: "Kalite yöneticisi", kim: "Klinik kalite ve Yapay Zeka Kurulu üyesi", rotalar: ["izleme", "esik", "itiraz", "kayitlar", "model-karti", "hasta-bilgi"] },
+    kalite: { ad: "Kalite yöneticisi", kim: "Klinik kalite ve Yapay Zeka Kurulu üyesi", rotalar: ["izleme", "veri-kalitesi", "esik", "itiraz", "kayitlar", "model-karti", "hasta-bilgi"] },
     hasta: { ad: "Hasta / yakını", kim: "Bilgilendirme ekranı (giriş gerektirmez)", rotalar: ["hasta-bilgi"] },
   };
 
