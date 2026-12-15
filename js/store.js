@@ -68,9 +68,9 @@
   }
 
   const ROLLER = {
-    hemsire: { ad: "Hemşire", kim: "Hemşire D. Arı · H1-DAH-03 · gündüz vardiyası", rotalar: ["pano", "hasta", "bildirim", "itiraz", "model-karti", "hasta-bilgi"] },
-    hekim: { ad: "Hekim", kim: "Dr. B. Uslu · Dahiliye nöbetçi hekimi", rotalar: ["pano", "hasta", "itiraz", "model-karti", "hasta-bilgi"] },
-    kalite: { ad: "Kalite yöneticisi", kim: "Klinik kalite ve Yapay Zeka Kurulu üyesi", rotalar: ["izleme", "veri-kalitesi", "esik", "itiraz", "kayitlar", "model-karti", "hasta-bilgi"] },
+    hemsire: { ad: "Hemşire", kim: "Hemşire D. Arı · H1-DAH-03 · gündüz vardiyası", rotalar: ["pano", "hasta", "bildirim", "itiraz", "veri-sozlugu", "model-karti", "hasta-bilgi"] },
+    hekim: { ad: "Hekim", kim: "Dr. B. Uslu · Dahiliye nöbetçi hekimi", rotalar: ["pano", "hasta", "itiraz", "veri-sozlugu", "model-karti", "hasta-bilgi"] },
+    kalite: { ad: "Kalite yöneticisi", kim: "Klinik kalite ve Yapay Zeka Kurulu üyesi", rotalar: ["izleme", "veri-kalitesi", "esik", "itiraz", "kayitlar", "veri-sozlugu", "model-karti", "hasta-bilgi"] },
     hasta: { ad: "Hasta / yakını", kim: "Bilgilendirme ekranı (giriş gerektirmez)", rotalar: ["hasta-bilgi"] },
   };
 

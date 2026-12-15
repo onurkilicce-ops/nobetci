@@ -47,6 +47,9 @@ Sunum öncesi demo durumunu temizlemek için giriş ekranındaki **Demo verisini
 | 8 | Denetim kaydı | `#/kayitlar` | kalite yöneticisi |
 | 9 | Eşik yönetimi ve etki raporu | `#/esik` | kalite yöneticisi (teknik sorumlu + Klinik Direktör adımları) |
 | 10 | Veri kalitesi kontrol paneli | `#/veri-kalitesi` | kalite yöneticisi |
+| 11 | İnteraktif veri sözlüğü | `#/veri-sozlugu` | hemşire, hekim, kalite yöneticisi |
+
+**Veri sözlüğü demosu** için Veri sözlüğü menüsünde `hr` arayın ve Nabız satırını açın. Tanımı, birimi, sorumlu rolü ve prototipin kabul aralığını inceleyin. **Temizle** ile aramayı sıfırlayın. **Laboratuvar** ve **Skora girmez** filtrelerini birlikte seçtiğinizde potasyum ve CRP görünür. Sözlük hasta değerlerini göstermez. Sorumlu roller prototip için önerilmiştir.
 
 **Veri kalitesi demosu** için Kalite yöneticisi → Veri kalitesi yolunu izleyin. Eksik ölçüm satırında **Sorumluya ata** düğmesine basın. Durum filtresinde **Atandı** seçeneğini açıp incelemeyi tamamlayın. İşlemleri Denetim kaydı ekranında görebilirsiniz. CSV tüm kontrollerin özetini içerir.
 

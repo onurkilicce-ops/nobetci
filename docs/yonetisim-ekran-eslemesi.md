@@ -78,6 +78,7 @@ Prototip sekiz öğenin **sekizini de** içerir.
 | 9 Eşik yönetimi | Teknik sorumlu ve Klinik Direktör adımları ayrı kartlarda (görev ayrılığı) | 3 | Model sahibi ile teknik sorumlunun ayrı kişiler olması | 5 |
 | 10 Veri kalitesi | Eksiksizlik, güncellik, geçerlilik ve birim uyumu için uygun kayıt oranları ve kimlik bilgisi içermeyen CSV | 7 | Servis verisinden hesaplanan kontroller ve önerilen işlemler | 3 |
 | 10 Veri kalitesi | Sorun türüne göre sorumluya atama, incelemeyi tamamlama ve yeniden açma | 3 | Her durum değişikliği denetim kaydına yazılır | 5, 8 |
+| 11 Veri sözlüğü | Alan adı ve koduyla arama, kaynak ve model kullanımına göre filtreleme | 7 | Alan tanımı, birim, veri tipi, sorumlu rol ve kalite kuralı birlikte gösterilir. Ölçüm ve kayıt zamanları ayrılır. | 3, 4, 5 |
 
 ## Prototipte olup Yönetişim Dosyası'na işlenmesi gerekenler
 
