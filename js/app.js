@@ -39,6 +39,14 @@
     return kapat;
   }
 
+  // Esc, penceredeki "Vazgeç" düğmesiyle aynı işi yapar. YZ bildiriminde böyle bir
+  // düğme yoktur; bu yüzden bildirim okunup onaylanmadan Esc ile geçilemez.
+  document.addEventListener("keydown", e => {
+    if (e.key !== "Escape") return;
+    const vazgec = $("#modal-root button[data-kapat]");
+    if (vazgec) vazgec.click();
+  });
+
   // ---------- Skorlar (güvenli mod dahil) ----------
   function skorlar() {
     return D.hastalar.map(h => ({ h, s: M.skorla(h, SIM) }));
@@ -117,11 +125,17 @@
     ["veri-sozlugu", "Veri sözlüğü"],
     ["kayitlar", "Denetim kaydı"], ["model-karti", "Model kartı"], ["hasta-bilgi", "Hasta bilgisi"],
   ];
+  const SAYFA_ADI = { ...Object.fromEntries(NAV), hasta: "Hasta detayı", bildirim: "Mobil bildirim" };
+  const ANA_BASLIK = document.title;
   function ustCubuk(rota) {
+    // Sekme başlığında hasta adı ya da yatak yazmaz; yalnızca ekran adı görünür.
+    document.title = SAYFA_ADI[rota] ? `${SAYFA_ADI[rota]} · Nöbetçi` : ANA_BASLIK;
     const st = S.get();
     const rol = st.rol ? S.ROLLER[st.rol] : null;
-    const linkler = rol ? NAV.filter(([r]) => rol.rotalar.includes(r)).map(([r, ad]) =>
-      `<a href="#/${r}" class="${rota === r || (rota === "hasta" && r === "pano") || (rota === "bildirim" && r === "pano") ? "active" : ""}">${ad}</a>`).join("") : "";
+    const linkler = rol ? NAV.filter(([r]) => rol.rotalar.includes(r)).map(([r, ad]) => {
+      const aktif = rota === r || (r === "pano" && (rota === "hasta" || rota === "bildirim"));
+      return `<a href="#/${r}" ${aktif ? `class="active" aria-current="${rota === r ? "page" : "true"}"` : ""}>${ad}</a>`;
+    }).join("") : "";
     $("#topbar").innerHTML = `
       <a class="brand" href="#/"><span class="brand-mark">N</span>Nöbetçi</a>
       <span class="ai-badge" title="Bu sistem yapay zeka destekli bir karar destek aracıdır; karar vermez.">YZ destekli karar desteği · karar ekibindir</span>
