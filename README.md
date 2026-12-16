@@ -57,6 +57,8 @@ Sunum öncesi demo durumunu temizlemek için giriş ekranındaki **Demo verisini
 
 Panel servisteki son ölçümleri ve simülasyon saatine kadar gelen laboratuvar sonuçlarını kullanır. İzleme sayfasındaki hazır özetle kapsamı farklıdır. Takip sorun türü bazında yapılır. Atamalar yereldir ve hasta verilerini değiştirmez.
 
+**Denetim kaydı demosu** için Kalite yöneticisi → Denetim kaydı yolunu izleyin. Olay türü seçin veya arama kutusuna `Yatak 3` yazın. **Temizle** tüm kayıtları geri getirir. Gizli kişi kimlikleri aramada bulunmaz.
+
 Erişim iki düzeyde kontrol edilir (Yönetişim Dosyası Bölüm 6):
 
 - **Ekran düzeyi (rol):** Rolün göremediği bir ekrana gidilirse "erişiminiz yok" sayfası çıkar.

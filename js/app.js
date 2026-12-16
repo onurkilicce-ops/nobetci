@@ -1325,12 +1325,38 @@
         <div class="card kpi"><div class="label">Uyarı yanıtları (servis düzeyi)</div><div class="small">${Object.entries(ozet).map(([k, v]) => `${esc(k)}: <strong>${v}</strong>`).join("<br>") || "—"}</div></div>
         <div class="card"><div class="small"><strong>Kayıt politikası:</strong> Kişi kimlikleri varsayılan olarak gizlidir. Yalnızca bir hasta güvenliği olayının incelenmesinde, olay numarası ve gerekçeyle açılır (Bölüm 5).</div></div>
       </div>
-      <div class="card" style="padding:0"><div class="table-wrap"><table>
+      <div class="card" style="margin-bottom:1rem">
+        <div class="row kayit-filtre">
+          <label>Kayıtlarda ara<input type="text" id="kayit-ara" placeholder="Yatak 3, takma kimlik, rol…" autocomplete="off"></label>
+          <label>Olay türü<select id="kayit-tur"><option value="">Tüm olaylar</option>
+            ${[...new Set(st.kayitlar.map(k => k.tur))].sort((a, b) => a.localeCompare(b, "tr")).map(t => `<option>${esc(t)}</option>`).join("")}</select></label>
+          <button type="button" class="btn" id="kayit-temizle">Temizle</button>
+        </div>
+        <p class="small muted" role="status" id="kayit-sayac" style="margin:.6rem 0 0"></p>
+      </div>
+      <div class="card" style="padding:0"><div class="table-wrap"><table id="kayit-tablo">
         <thead><tr><th>Kayıt</th><th>Zaman</th><th>Olay</th><th>Hasta (takma)</th><th>Rol</th><th>Kişi</th><th>Ayrıntı</th></tr></thead>
         <tbody>${st.kayitlar.map(k => `<tr><td class="small">${esc(k.id)}</td><td class="num small">${tarihSaat(k.zaman)}</td><td>${esc(k.tur)}</td><td class="small"><kbd>${esc(k.hasta)}</kbd></td><td class="small">${esc(k.rol)}</td><td class="small">${bireyselAcik || k.rol === "Sistem" ? esc(k.kisi) : '<span class="muted">gizli</span>'}</td><td class="small">${esc(k.detay)}</td></tr>`).join("")}</tbody>
       </table></div></div>`;
   }
   function kayitlarBagla() {
+    const ara = $("#kayit-ara"), tur = $("#kayit-tur");
+    const satirlar = [...document.querySelectorAll("#kayit-tablo tbody tr")];
+    const kucuk = s => s.toLocaleLowerCase("tr");
+    // Arama yalnızca ekranda görünen metne bakar: gizli kişi kimliği aramayla bulunamaz.
+    function suz() {
+      const aranan = kucuk(ara.value.trim());
+      satirlar.forEach(tr => {
+        tr.hidden = !((!tur.value || tr.cells[2].textContent === tur.value)
+          && [...tr.cells].some(td => kucuk(td.textContent).includes(aranan)));
+      });
+      const n = satirlar.filter(tr => !tr.hidden).length;
+      $("#kayit-sayac").textContent = n ? `${n} / ${satirlar.length} kayıt gösteriliyor` : "Eşleşen kayıt yok. Aramayı veya olay türünü değiştirin.";
+    }
+    ara.addEventListener("input", suz);
+    tur.addEventListener("change", suz);
+    $("#kayit-temizle").addEventListener("click", () => { ara.value = ""; tur.value = ""; suz(); ara.focus(); });
+    suz();
     const b = $("#bireysel");
     if (b) b.addEventListener("click", () => modal(`
       <h2>Bireysel görünümü aç</h2>
