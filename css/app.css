@@ -213,3 +213,13 @@ details.tableview summary { cursor: pointer; color: var(--accent); font-size: .8
 
 .toast { position: fixed; bottom: 1.2rem; left: 50%; transform: translateX(-50%); background: #12263f; color: #fff; padding: .6rem 1rem; border-radius: 8px; font-size: .88rem; z-index: 60; box-shadow: var(--shadow); }
 kbd { font-family: ui-monospace, monospace; font-size: .78rem; background: var(--neutral-weak); padding: .05rem .3rem; border-radius: 4px; }
+
+/* --- Yazdırma: hasta bilgilendirme metni kâğıtta menü ve form olmadan çıkar --- */
+@media print {
+  .topbar, .toast, .yazdirma { display: none !important; }
+  :root { background: #fff; font-size: 13px; }
+  body { display: block; min-height: 0; }
+  main { max-width: none; padding: 0; }
+  .card { box-shadow: none; break-inside: auto; }
+  h2, h3 { break-after: avoid; }
+}

@@ -59,6 +59,8 @@ Panel servisteki son ölçümleri ve simülasyon saatine kadar gelen laboratuvar
 
 **Denetim kaydı demosu** için Kalite yöneticisi → Denetim kaydı yolunu izleyin. Olay türü seçin veya arama kutusuna `Yatak 3` yazın. **Temizle** tüm kayıtları geri getirir. Gizli kişi kimlikleri aramada bulunmaz.
 
+**Bilgilendirme metnini yazdırmak** için Hasta bilgisi ekranındaki **Yazdır** düğmesini kullanın. Menü ve başvuru formu kâğıda çıkmaz.
+
 Erişim iki düzeyde kontrol edilir (Yönetişim Dosyası Bölüm 6):
 
 - **Ekran düzeyi (rol):** Rolün göremediği bir ekrana gidilirse "erişiminiz yok" sayfası çıkar.

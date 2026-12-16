@@ -1214,7 +1214,8 @@
   function hastaBilgi() {
     return `
       <div class="page-head"><div><h1>Serviste kullanılan erken uyarı sistemi hakkında</h1>
-        <p class="muted">Hastalarımız ve yakınları için sade dille bilgilendirme · Yıldız Sağlık Grubu</p></div></div>
+        <p class="muted">Hastalarımız ve yakınları için sade dille bilgilendirme · Yıldız Sağlık Grubu</p></div>
+        <button class="btn yazdirma" id="b-yazdir">Yazdır</button></div>
       <div class="grid g2">
         <div class="card stack">
           <div><h2>Bu sistem nedir?</h2><p>Bu serviste, hemşirelerimizin hangi hastaya önce bakması gerektiğini fark etmesine yardım eden bir bilgisayar sistemi kullanılıyor. Sistem ateş, nabız, tansiyon gibi ölçümlere bakarak durumu kötüleşebilecek hastaları önceden işaretlemeye çalışır.</p></div>
@@ -1230,7 +1231,7 @@
             <p class="small">Kişisel Verilerin Korunması Kanunu'nun 11. maddesi kapsamında; hakkınızda veri işlenip işlenmediğini öğrenme, sistemin sizin için ne gösterdiğini sorma, yanlış bilginin düzeltilmesini isteme ve itiraz etme hakkınız vardır. Başvurularınız <strong>en geç 30 gün içinde</strong> yanıtlanır.</p>
             <p class="small">Durumunuzla ilgili bir endişeniz varsa beklemeden servis hemşiresine söyleyin. Bu form acil durumlar için değildir.</p>
           </div>
-          <div class="card"><h2>Başvuru formu</h2>
+          <div class="card yazdirma"><h2>Başvuru formu</h2>
             <div class="callout warn small">Prototip: gerçek ad, T.C. kimlik numarası ya da sağlık bilgisi yazmayın.</div>
             <label class="field" for="b-tur">Başvuru konusu</label>
             <select id="b-tur"><option>Sistemin benim / yakınım için ne gösterdiğini öğrenmek istiyorum</option><option>Bir bilginin yanlış olduğunu düşünüyorum</option><option>Bilgilerimin bu amaçla kullanılmasına itiraz ediyorum</option><option>Diğer</option></select>
@@ -1244,6 +1245,7 @@
       </div>`;
   }
   function hastaBilgiBagla() {
+    $("#b-yazdir").addEventListener("click", () => window.print());
     $("#b-gonder").addEventListener("click", () => {
       const t = $("#b-acik").value.trim();
       if (t.length < 10) { $("#b-hata").textContent = "Lütfen en az 10 karakterlik bir açıklama yazın."; return; }
