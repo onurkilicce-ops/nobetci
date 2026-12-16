@@ -39,6 +39,14 @@
     return kapat;
   }
 
+  // Esc, penceredeki "Vazgeç" düğmesiyle aynı işi yapar. YZ bildiriminde böyle bir
+  // düğme yoktur; bu yüzden bildirim okunup onaylanmadan Esc ile geçilemez.
+  document.addEventListener("keydown", e => {
+    if (e.key !== "Escape") return;
+    const vazgec = $("#modal-root button[data-kapat]");
+    if (vazgec) vazgec.click();
+  });
+
   // ---------- Skorlar (güvenli mod dahil) ----------
   function skorlar() {
     return D.hastalar.map(h => ({ h, s: M.skorla(h, SIM) }));
@@ -117,11 +125,17 @@
     ["veri-sozlugu", "Veri sözlüğü"],
     ["kayitlar", "Denetim kaydı"], ["model-karti", "Model kartı"], ["hasta-bilgi", "Hasta bilgisi"],
   ];
+  const SAYFA_ADI = { ...Object.fromEntries(NAV), hasta: "Hasta detayı", bildirim: "Mobil bildirim" };
+  const ANA_BASLIK = document.title;
   function ustCubuk(rota) {
+    // Sekme başlığında hasta adı ya da yatak yazmaz; yalnızca ekran adı görünür.
+    document.title = SAYFA_ADI[rota] ? `${SAYFA_ADI[rota]} · Nöbetçi` : ANA_BASLIK;
     const st = S.get();
     const rol = st.rol ? S.ROLLER[st.rol] : null;
-    const linkler = rol ? NAV.filter(([r]) => rol.rotalar.includes(r)).map(([r, ad]) =>
-      `<a href="#/${r}" class="${rota === r || (rota === "hasta" && r === "pano") || (rota === "bildirim" && r === "pano") ? "active" : ""}">${ad}</a>`).join("") : "";
+    const linkler = rol ? NAV.filter(([r]) => rol.rotalar.includes(r)).map(([r, ad]) => {
+      const aktif = rota === r || (r === "pano" && (rota === "hasta" || rota === "bildirim"));
+      return `<a href="#/${r}" ${aktif ? `class="active" aria-current="${rota === r ? "page" : "true"}"` : ""}>${ad}</a>`;
+    }).join("") : "";
     $("#topbar").innerHTML = `
       <a class="brand" href="#/"><span class="brand-mark">N</span>Nöbetçi</a>
       <span class="ai-badge" title="Bu sistem yapay zeka destekli bir karar destek aracıdır; karar vermez.">YZ destekli karar desteği · karar ekibindir</span>
@@ -1200,7 +1214,8 @@
   function hastaBilgi() {
     return `
       <div class="page-head"><div><h1>Serviste kullanılan erken uyarı sistemi hakkında</h1>
-        <p class="muted">Hastalarımız ve yakınları için sade dille bilgilendirme · Yıldız Sağlık Grubu</p></div></div>
+        <p class="muted">Hastalarımız ve yakınları için sade dille bilgilendirme · Yıldız Sağlık Grubu</p></div>
+        <button class="btn yazdirma" id="b-yazdir">Yazdır</button></div>
       <div class="grid g2">
         <div class="card stack">
           <div><h2>Bu sistem nedir?</h2><p>Bu serviste, hemşirelerimizin hangi hastaya önce bakması gerektiğini fark etmesine yardım eden bir bilgisayar sistemi kullanılıyor. Sistem ateş, nabız, tansiyon gibi ölçümlere bakarak durumu kötüleşebilecek hastaları önceden işaretlemeye çalışır.</p></div>
@@ -1216,7 +1231,7 @@
             <p class="small">Kişisel Verilerin Korunması Kanunu'nun 11. maddesi kapsamında; hakkınızda veri işlenip işlenmediğini öğrenme, sistemin sizin için ne gösterdiğini sorma, yanlış bilginin düzeltilmesini isteme ve itiraz etme hakkınız vardır. Başvurularınız <strong>en geç 30 gün içinde</strong> yanıtlanır.</p>
             <p class="small">Durumunuzla ilgili bir endişeniz varsa beklemeden servis hemşiresine söyleyin. Bu form acil durumlar için değildir.</p>
           </div>
-          <div class="card"><h2>Başvuru formu</h2>
+          <div class="card yazdirma"><h2>Başvuru formu</h2>
             <div class="callout warn small">Prototip: gerçek ad, T.C. kimlik numarası ya da sağlık bilgisi yazmayın.</div>
             <label class="field" for="b-tur">Başvuru konusu</label>
             <select id="b-tur"><option>Sistemin benim / yakınım için ne gösterdiğini öğrenmek istiyorum</option><option>Bir bilginin yanlış olduğunu düşünüyorum</option><option>Bilgilerimin bu amaçla kullanılmasına itiraz ediyorum</option><option>Diğer</option></select>
@@ -1230,6 +1245,7 @@
       </div>`;
   }
   function hastaBilgiBagla() {
+    $("#b-yazdir").addEventListener("click", () => window.print());
     $("#b-gonder").addEventListener("click", () => {
       const t = $("#b-acik").value.trim();
       if (t.length < 10) { $("#b-hata").textContent = "Lütfen en az 10 karakterlik bir açıklama yazın."; return; }
@@ -1311,12 +1327,38 @@
         <div class="card kpi"><div class="label">Uyarı yanıtları (servis düzeyi)</div><div class="small">${Object.entries(ozet).map(([k, v]) => `${esc(k)}: <strong>${v}</strong>`).join("<br>") || "—"}</div></div>
         <div class="card"><div class="small"><strong>Kayıt politikası:</strong> Kişi kimlikleri varsayılan olarak gizlidir. Yalnızca bir hasta güvenliği olayının incelenmesinde, olay numarası ve gerekçeyle açılır (Bölüm 5).</div></div>
       </div>
-      <div class="card" style="padding:0"><div class="table-wrap"><table>
+      <div class="card" style="margin-bottom:1rem">
+        <div class="row kayit-filtre">
+          <label>Kayıtlarda ara<input type="text" id="kayit-ara" placeholder="Yatak 3, takma kimlik, rol…" autocomplete="off"></label>
+          <label>Olay türü<select id="kayit-tur"><option value="">Tüm olaylar</option>
+            ${[...new Set(st.kayitlar.map(k => k.tur))].sort((a, b) => a.localeCompare(b, "tr")).map(t => `<option>${esc(t)}</option>`).join("")}</select></label>
+          <button type="button" class="btn" id="kayit-temizle">Temizle</button>
+        </div>
+        <p class="small muted" role="status" id="kayit-sayac" style="margin:.6rem 0 0"></p>
+      </div>
+      <div class="card" style="padding:0"><div class="table-wrap"><table id="kayit-tablo">
         <thead><tr><th>Kayıt</th><th>Zaman</th><th>Olay</th><th>Hasta (takma)</th><th>Rol</th><th>Kişi</th><th>Ayrıntı</th></tr></thead>
         <tbody>${st.kayitlar.map(k => `<tr><td class="small">${esc(k.id)}</td><td class="num small">${tarihSaat(k.zaman)}</td><td>${esc(k.tur)}</td><td class="small"><kbd>${esc(k.hasta)}</kbd></td><td class="small">${esc(k.rol)}</td><td class="small">${bireyselAcik || k.rol === "Sistem" ? esc(k.kisi) : '<span class="muted">gizli</span>'}</td><td class="small">${esc(k.detay)}</td></tr>`).join("")}</tbody>
       </table></div></div>`;
   }
   function kayitlarBagla() {
+    const ara = $("#kayit-ara"), tur = $("#kayit-tur");
+    const satirlar = [...document.querySelectorAll("#kayit-tablo tbody tr")];
+    const kucuk = s => s.toLocaleLowerCase("tr");
+    // Arama yalnızca ekranda görünen metne bakar: gizli kişi kimliği aramayla bulunamaz.
+    function suz() {
+      const aranan = kucuk(ara.value.trim());
+      satirlar.forEach(tr => {
+        tr.hidden = !((!tur.value || tr.cells[2].textContent === tur.value)
+          && [...tr.cells].some(td => kucuk(td.textContent).includes(aranan)));
+      });
+      const n = satirlar.filter(tr => !tr.hidden).length;
+      $("#kayit-sayac").textContent = n ? `${n} / ${satirlar.length} kayıt gösteriliyor` : "Eşleşen kayıt yok. Aramayı veya olay türünü değiştirin.";
+    }
+    ara.addEventListener("input", suz);
+    tur.addEventListener("change", suz);
+    $("#kayit-temizle").addEventListener("click", () => { ara.value = ""; tur.value = ""; suz(); ara.focus(); });
+    suz();
     const b = $("#bireysel");
     if (b) b.addEventListener("click", () => modal(`
       <h2>Bireysel görünümü aç</h2>

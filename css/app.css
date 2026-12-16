@@ -20,10 +20,10 @@
   .soy-kaynak { grid-template-columns: 1fr; }
   .soy-kaynak button { flex-direction: row; padding: .55rem .8rem; }
 }
-.row.sozluk-filtre { align-items: end; }
-.sozluk-filtre label { flex: 1 1 170px; font-size: .9rem; }
-.sozluk-filtre label:first-child { flex-grow: 2; }
-.sozluk-filtre :is(input, select) { margin-top: .3rem; display: block; }
+.row:is(.sozluk-filtre, .kayit-filtre) { align-items: end; }
+:is(.sozluk-filtre, .kayit-filtre) label { flex: 1 1 170px; font-size: .9rem; }
+:is(.sozluk-filtre, .kayit-filtre) label:first-child { flex-grow: 2; }
+:is(.sozluk-filtre, .kayit-filtre) :is(input, select) { margin-top: .3rem; display: block; }
 .sozluk-alan { border-top: 1px solid var(--line); }
 .sozluk-alan summary {
   display: grid; grid-template-columns: 1rem 2fr 1fr 1.4fr 1fr 8rem;
@@ -213,3 +213,13 @@ details.tableview summary { cursor: pointer; color: var(--accent); font-size: .8
 
 .toast { position: fixed; bottom: 1.2rem; left: 50%; transform: translateX(-50%); background: #12263f; color: #fff; padding: .6rem 1rem; border-radius: 8px; font-size: .88rem; z-index: 60; box-shadow: var(--shadow); }
 kbd { font-family: ui-monospace, monospace; font-size: .78rem; background: var(--neutral-weak); padding: .05rem .3rem; border-radius: 4px; }
+
+/* --- Yazdırma: hasta bilgilendirme metni kâğıtta menü ve form olmadan çıkar --- */
+@media print {
+  .topbar, .toast, .yazdirma { display: none !important; }
+  :root { background: #fff; font-size: 13px; }
+  body { display: block; min-height: 0; }
+  main { max-width: none; padding: 0; }
+  .card { box-shadow: none; break-inside: auto; }
+  h2, h3 { break-after: avoid; }
+}
