@@ -26,7 +26,7 @@
   ekle("Hemşire gözlemi", "avpu", "Kategori", "A / V / P / U", "Uyanıklık ve uyaranlara yanıt düzeyi.",
     "A uyanık, V sese yanıt, P ağrıya yanıt, U yanıtsız anlamına gelir. Eksikse katkı hesaplanmaz.");
   ekle("Hemşire gözlemi", "o2", "Mantıksal", "Var / Yok", "Ölçüm sırasında ek oksijen desteği alınıp alınmadığı.",
-    "Prototip boş değeri de yok olarak işler. Altı zorunlu alanın tamamlanma hesabına girmez.");
+    "Var ya da Yok girilmelidir. Boş değer \"girilmedi\" sayılır: skora katılmaz ve NEWS2 hesaplanmaz. Yedi zorunlu alanın tamamlanma hesabına girer.");
   ekle("Hemşire gözlemi", "olcum", "Tarih ve saat", "Yerel saat", "Vital bulgunun ölçüldüğü an.",
     `Güncellik bu zamandan hesaplanır. ${M.BAYAT_SAAT} saatten eski son ölçümle yeni risk skoru üretilmez.`, "Ölçüm zamanı");
   ekle("Hemşire gözlemi", "giris", "Tarih ve saat", "Yerel saat", "Ölçümün sisteme kaydedildiği an.",

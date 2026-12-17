@@ -23,6 +23,8 @@ flowchart TD
     BG --> R
 
     E --> F[Mobil bildirim<br/>kilit ekranında yalnızca baş harfler]
+    E --> SY[Verinin yolculuğu<br/>kaynaktan karara soy ağacı]
+    SY --> VS[Veri sözlüğü<br/>tanım, birim, kabul aralığı, sorumlu]
     F --> G[Bildirim detayı<br/>ilk 3 neden · bu bir öneridir<br/>yanıt penceresi 30 dk]
     G -->|30 dk yanıt yok| YS[Panoda: yanıtsız · sistem sinyali<br/>kayıtta kişi alanı boş]
     YS --> R
@@ -47,8 +49,11 @@ flowchart TD
     S --> D
 
     P --> Q[KVKK m.11 başvurusu<br/>KVKK irtibat kişisi · 30 gün]
+    P --> PY[Yazdırma görünümü<br/>servis posteri ve broşür]
     Q --> T
     K --> M[Model kartı · eşik geçmişi]
+    K --> VK[Veri kalitesi paneli<br/>sorumluya ata → incelendi]
+    VK --> R
     K --> R
 ```
 

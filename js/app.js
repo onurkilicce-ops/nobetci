@@ -62,6 +62,16 @@
     if (s.durum === "palyatif") return 5;
     return 6;
   }
+  // Güvenli modda sıralama NEWS2'ye göredir. Eksik ölçüm yüzünden NEWS2'si hesaplanamayan
+  // hasta en düşük değerle sıralanıp listenin sonuna düşmez: NEWS2 ≥ 7 olan hastaların hemen altında,
+  // ölçüm isteyen satır olarak durur (Bölüm 3: eksik vital normal vital değildir).
+  function guvenliSiraAnahtari({ s }) {
+    if (s.durum === "palyatif") return 50;
+    if (s.durum === "kapsam-disi") return 40 + (20 - (s.news2?.toplam ?? 0)) / 100;
+    if (s.news2?.eksikParametre) return 20 - 7 + 0.5;
+    if (s.news2?.toplam != null) return 20 - s.news2.toplam;
+    return 30;
+  }
   // ---------- Yanıt penceresi (iş sözlüğü: "Uyarı yanıtı", 30 dk) ----------
   // Yanıtsızlık suç değil sistem sinyalidir: servis düzeyinde sayılır, kişiye atfedilmez.
   const YANIT_PENCERESI_DK = 30;
@@ -236,7 +246,7 @@
   function pano() {
     const st = S.get();
     const liste = skorlar().sort((a, b) => st.guvenliMod
-      ? ((b.s.durum === "palyatif" || b.s.durum === "kapsam-disi" ? -1 : b.s.news2?.toplam ?? -1) - (a.s.durum === "palyatif" || a.s.durum === "kapsam-disi" ? -1 : a.s.news2?.toplam ?? -1))
+      ? guvenliSiraAnahtari(a) - guvenliSiraAnahtari(b)
       : siraAnahtari(a) - siraAnahtari(b));
     const say = f => liste.filter(f).length;
     const yuksek = say(x => x.s.durum === "skor" && x.s.seviye === "yuksek");
@@ -860,7 +870,7 @@
     const karantina = lab.filter(l => l.durum === "karantina").length;
     return [
       ["tam", "Eksiksiz kayıt", liste.length, eksik, "Eksik ölçüm", "Hemşirelik hizmetleri müdürü",
-        "Beş temel vital bulgu ve bilinç alanını kontrol edin. Eksikleri kaynak sistemde doğrulayın."],
+        "Beş temel vital bulgu, bilinç ve oksijen desteği alanlarını kontrol edin. Eksikleri kaynak sistemde doğrulayın."],
       ["yeni", "Güncel ölçüm", olcum, eski, "Eski ölçüm", "Servis sorumlu hemşiresi",
         `Son ölçümü ${M.BAYAT_SAAT} saatten eski kayıtların ölçüm ve giriş zamanlarını karşılaştırın.`],
       ["aralik", "Geçerlilik kontrolü", olcum, hatali, "Aralık dışı değer", "Klinik veri gözetmeni",

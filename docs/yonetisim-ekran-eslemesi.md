@@ -10,13 +10,13 @@ Prototip sekiz öğenin **sekizini de** içerir.
 | Öğe | Nerede? |
 |---|---|
 | 1 YZ bildirimi | Ekran 0 (ilk kullanım modalı), üst çubuktaki "YZ destekli karar desteği · karar ekibindir" rozeti, Ekran 3 ("Bu bir öneridir, karar değildir"), Ekran 6 |
-| 2 "Neden bu sonuç?" | Ekran 2 (katkı çubukları, ilk 3 neden, "Skor nasıl hesaplandı?"), Ekran 3 (ilk 3 neden) |
+| 2 "Neden bu sonuç?" | Ekran 2 (katkı çubukları, ilk 3 neden, "Skor nasıl hesaplandı?"), Ekran 3 (ilk 3 neden), Ekran 2 soy ağacı ("Verinin yolculuğu": risk hesaplama adımındaki katkılar) |
 | 3 İnsan onayı ve geçersiz kılma | Ekran 2 ve 3 (yapılandırılmış yanıt; geçersiz kılmada gerekçe zorunlu; 30 dk yanıt penceresi), Ekran 8 (kayıt), Ekran 9 (eşik değişikliğinde Klinik Direktör onayı) |
 | 4 İtiraz / düzeltme | Ekran 2 ve 3 ("Veri hatalı"), Ekran 4 (akış ve durum), Ekran 6 (KVKK başvurusu) |
-| 5 Aydınlatma ve amaç | Ekran 6 (sade dil), Ekran 0 (YZ bildirimi), Ekran 3 (kayıt politikası notu) |
+| 5 Aydınlatma ve amaç | Ekran 6 (sade dil), Ekran 0 (YZ bildirimi), Ekran 3 (kayıt politikası notu), Ekran 6 yazdırma görünümü (servis posteri ve broşür için) |
 | 6 Belirsizlik | Ekran 1 ve 2 (belirsizlik bandı, eksik bilgi listesi), "ölçüm gerekiyor" durumu, kapsam dışı durumu, eksik vital kartı ("ölçülürse risk ne olur?") |
-| 7 Yönetici izleme | Ekran 5 (PPV, duyarlılık, NEWS2 karşılaştırması, adillik, kayma, alarm yükü, kalibrasyon, veri kalitesi, 30 dk yanıt oranı, veri akışı, olaylar, güvenli mod), Ekran 9 (eşik etki raporu) |
-| 8 Veri kaynağı ve tazelik | Ekran 1 (tazelik sütunu, toplu giriş uyarısı, "girilmedi" notu), Ekran 2 (kaynak, ölçüm ve giriş zamanı, birim dönüşümü, karantina), Ekran 7 (canlı kaynak akış durumu), tüm ekranlarda veri akışı kesintisi şeridi |
+| 7 Yönetici izleme | Ekran 5 (PPV, duyarlılık, NEWS2 karşılaştırması, adillik, kayma, alarm yükü, kalibrasyon, veri kalitesi, 30 dk yanıt oranı, veri akışı, olaylar, güvenli mod), Ekran 9 (eşik etki raporu), Ekran 10 (veri kalitesi kontrolleri ve inceleme takibi) |
+| 8 Veri kaynağı ve tazelik | Ekran 1 (tazelik sütunu, toplu giriş uyarısı, "girilmedi" notu), Ekran 2 (kaynak, ölçüm ve giriş zamanı, birim dönüşümü, karantina), Ekran 7 (canlı kaynak akış durumu), tüm ekranlarda veri akışı kesintisi şeridi, Ekran 2 soy ağacı (kaynaktan karara her adım ve sorumlu rolü), Ekran 11 (alan tanımı, birim, kabul aralığı, skora girip girmediği) |
 
 ## Ayrıntılı eşleme
 
@@ -66,15 +66,23 @@ Prototip sekiz öğenin **sekizini de** içerir.
 | 5 İzleme | Veri akışı kartı: 30 dk'da tüm ekranlarda uyarı şeridi, 60 dk'da otomatik güvenli mod ve S1 olayı; akış düzelse de dönüş KD onayıyla | 7, 8 | İzleme planı: "Veri akışı kesintisi (sessiz hata)"; olay yönetimi S1 | 5, 8 |
 | 6 Hasta bilgisi | Sade dilde amaç, kullanılan ve kullanılmayan veri, kararın ekipte olduğu | 5, 1 | Aydınlatma soruları 1, 2, 5 | 6 |
 | 6 Hasta bilgisi | KVKK m.11 başvuru formu, 30 gün | 4 | Aydınlatma sorusu 3 | 6 |
+| 6 Hasta bilgisi | Yazdırma görünümü: bilgilendirme metni kâğıda çıkar, menü ve başvuru formu çıkmaz | 5 | Aydınlatma sorusu 2: servis posteri ve broşür | 6 |
 | 7 Model kartı | Amaç, kullanım dışı alanlar, sınırlamalar, kabul ölçütleri | 1 | Model kartı taslağı | 8 |
 | 7 Model kartı | Veri kaynakları ve akış durumu; 30/60 dk kesinti kuralı | 8 | Sözleşme SLA alanı; sessiz hata izleme | 4, 8 |
 | 7 Model kartı | Eşik ve sürüm geçmişi, onaylayan; onaylanan eşik değişiklikleri ve sağlanmayan ölçütler | – | RACI faaliyet 1 ve 2 | 5 |
 | 8 Denetim kaydı | Her işlem değiştirilemez kayıtta; hasta yalnızca takma kimlikle | – | AI Act Md. 12; takma adlandırma | 6 |
 | 8 Denetim kaydı | Kişi kimlikleri varsayılan gizli; açmak için olay no + gerekçe | 5 | Kayıtların kullanımı kuralı | 5 |
 | 8 Denetim kaydı | Acil erişim sayacı | – | Break-glass erişimleri KVKK irtibat kişisine raporlanır | 6 |
+| 8 Denetim kaydı | Arama ve olay türü filtresi; gizli kişi kimlikleri aramada bulunmaz | 5 | Kayıtların kullanımı kuralı; AB 2024/1689 Madde 12 | 5, 6 |
 | 9 Eşik yönetimi | Kaydırıcıyla eşik dene; alarm bütçesi, PPV, duyarlılık, NEWS2 üstünlüğü ve alt grup farkı yürürlükteki eşikle yan yana | 7 | RACI faaliyet 1; "Teknik derinlik" çatışması: etki raporu olmadan KD onay veremez | 5, 8 |
 | 9 Eşik yönetimi | Alarm bütçesini aşan eşik onaylanamaz | 3 | "Hassasiyet mi, alarm yükü mü?": KD kısıtı tek başına değiştiremez | 5 |
 | 9 Eşik yönetimi | "Hiçbir eşik beş ölçütü birlikte sağlamıyor": adillik sorunu eşikle çözülmez (S2-0418) | 7 | Fırsat eşitliği metriği | 7 |
+| 2 Detay | "Verinin yolculuğu" soy ağacı: üç kaynak (hemşire girişi, laboratuvar, HBYS) → veri kalite kontrolü → standardizasyon → risk hesaplama → risk skoru → hemşire bildirimi → insan kararı → denetim kaydı; her adımın sorumlu rolü | 2, 8 | Kaynaktan karara soyağacı; hemşirenin yanıtı da soyağacına girer | 4 |
+| 2 Detay | Soy ağacında eksik değerler "normal kabul edilmez" diye gösterilir; birim dönüşümleri ve karantinadaki laboratuvar sonuçları ayrı adımda | 6, 8 | Tamlık ve tutarlılık; akışta yapılan her düzeltme soyağacına yazılır | 3, 4 |
+| 10 Veri kalitesi | Dört kontrol (eksiksiz kayıt, güncel ölçüm, geçerlilik, birim uyumu): sorunlu kayıt sayısı, sorumlu rol ve eylem | 7, 8 | Metrik–eşik–eylem–sorumlu tablosu (metrik 2, 3, 5, 6) | 3 |
+| 10 Veri kalitesi | "Sorumluya ata" → Atandı → İncelendi takibi; her işlem denetim kaydında; CSV özeti | 7 | Veri gözetmeninin kalite metriklerini izleme ve karantinayı temizleme sorumluluğu; RACI faaliyet 6 ve 7 | 3, 5 |
+| 11 Veri sözlüğü | Her alanın tanımı, tipi, birimi, kabul aralığı, skora girip girmediği ve sorumlu rolü; arama ve filtre | 5, 8 | İş sözlüğü ve veri sözleşmesi (şema, anlam, kalite kuralları) | 4 |
+| 11 Veri sözlüğü | Skora girmeyen alanlar (ör. potasyum, CRP) ayrıca işaretli | 5 | Bilerek kullanılmayan veriler | 2, 7 |
 | 9 Eşik yönetimi | Teknik sorumlu ve Klinik Direktör adımları ayrı kartlarda (görev ayrılığı) | 3 | Model sahibi ile teknik sorumlunun ayrı kişiler olması | 5 |
 | 10 Veri kalitesi | Eksiksizlik, güncellik, geçerlilik ve birim uyumu için uygun kayıt oranları ve kimlik bilgisi içermeyen CSV | 7 | Servis verisinden hesaplanan kontroller ve önerilen işlemler | 3 |
 | 10 Veri kalitesi | Sorun türüne göre sorumluya atama, incelemeyi tamamlama ve yeniden açma | 3 | Her durum değişikliği denetim kaydına yazılır | 5, 8 |
@@ -88,6 +96,6 @@ Aşağıdaki kurallar prototipte uygulandı ama Yönetişim Dosyası'nda henüz 
 | Prototipteki kural | Eklenecek yer |
 |---|---|
 | 30 dakika içinde yanıt oranı, servis düzeyinde izlenir; eşik %80, sorumlu Hemşirelik Hizmetleri Müdürü (öneri) | Bölüm 8, kayma ve izleme planı tablosu |
-| Eksik ya da geçersiz vitalin olası en kötü katkısı belirsizlik aralığına eklenir; bu hasta panoda öne alınır | Bölüm 3 (tamlık) ve Bölüm 8 (açıklama düzeyleri) |
+| Eksik ya da geçersiz vitalin (beş temel vital, bilinç, oksijen desteği) olası en kötü katkısı belirsizlik aralığına eklenir; NEWS2 eksik ölçümde kısmi toplamla hesaplanmaz; bu hasta panoda, güvenli modda da, ölçüm isteyen satır olarak öne alınır | Bölüm 3 (tamlık, metrik 5) ve Bölüm 8 (açıklama düzeyleri) |
 | Eşik etki raporunun içeriği: bildirim yükü, PPV, duyarlılık, NEWS2 üstünlüğü, alt grup farkı | Bölüm 5, "Teknik derinlik" çatışması |
 | 30 dakikada yanıtlanmayan bir bildirimde ne olacağı (yeniden bildirim mi, servis sorumlu hemşiresine tırmanma mı) | Bölüm 1 (insan gözetimi) ya da Bölüm 4 (iş sözlüğü, "Uyarı yanıtı"). Prototip şu an yalnızca panoda işaretliyor; tırmanma kuralı grup kararı gerektirir |
