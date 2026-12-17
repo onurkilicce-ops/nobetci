@@ -154,7 +154,8 @@
 
   test("Eksik ve geçersiz veri", "Geçersiz değer NEWS2'ye de girmez", () => {
     const s = skor(hasta("P16"));
-    esit(s.news2.parcalar.hr, 0, "NEWS2 nabız puanı");
+    esit(s.news2.toplam, null, "Geçersiz nabızla NEWS2 toplamı");
+    dogru(!("hr" in s.news2.parcalar), "Geçersiz nabza puan atanmamalı");
     dogru(s.news2.eksikler.includes("hr"), "NEWS2 nabzı eksik olarak işaretlemeli");
   });
 
@@ -306,6 +307,39 @@
   test("NEWS2", "Bilinç bozukluğu (AVPU ≠ A) tek başına 3 puandır", () => {
     const n = M().news2({ rr: 16, spo2: 97, o2: false, sbp: 125, hr: 75, ates: 37.0, avpu: "V" });
     esit(n.parcalar.avpu, 3, "AVPU puanı");
+  });
+
+  test("NEWS2", "Yatak 17: solunum eksikken toplam ve klinik yanıt üretilmez", () => {
+    const n = skor(hasta("P17")).news2;
+    dogru(n.eksikParametre && n.eksikler.includes("rr"), "Solunum eksik olmalı");
+    esit(n.toplam, null, "NEWS2 toplamı");
+    esit(n.klinikYanit, null, "Klinik yanıt");
+    dogru(!("rr" in n.parcalar), "Eksik solunuma puan atanmamalı");
+  });
+
+  for (const alan of ["rr", "spo2", "o2", "sbp", "hr", "ates", "avpu"]) {
+    test("NEWS2", alan + " alanı yokken diğer ölçümlerden puan üretilmez", () => {
+      const h = normalHasta();
+      delete h.vitals[0][alan];
+      const n = skor(h).news2;
+      dogru(n.eksikParametre && n.eksikler.includes(alan), "Eksik alan işaretlenmeli");
+      esit(n.toplam, null, "NEWS2 toplamı");
+      esit(n.klinikYanit, null, "Klinik yanıt");
+      esit(Object.keys(n.parcalar).length, 0, "Puanlanan bileşen sayısı");
+    });
+  }
+
+  test("NEWS2", "Geçersiz sayısal ve kategorik değerler birlikte bildirilir", () => {
+    const v = normalHasta().vitals[0];
+    const n = M().news2({ ...v, hr: NaN, o2: "", avpu: "?" });
+    esit(n.toplam, null, "NEWS2 toplamı");
+    for (const alan of ["hr", "o2", "avpu"]) dogru(n.eksikler.includes(alan), alan);
+  });
+
+  test("NEWS2", "Yatak 17: eksik ölçüm geçmişte sayısal puan olarak gösterilmez", () => {
+    const h = hasta("P17");
+    const kayit = M().gecmis(h, SIMDI()).find(g => g.zaman === skor(h).sonVital.olcum);
+    esit(kayit.news2, null, "Geçmiş NEWS2");
   });
 
   test("NEWS2", "Eksik parametre işaretlenir", () => {
