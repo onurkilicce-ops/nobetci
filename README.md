@@ -101,6 +101,7 @@ data/sentetik_veri.js           Tarayıcının okuduğu sentetik veri (üretilmi
 data/sentetik_veri.json         Aynı verinin okunabilir kopyası
 scripts/sentetik_veri_uret.py   Sentetik veri üretici
 docs/                           İz A teslim belgeleri
+tests/                          Yönetişim kuralı testleri (tarayıcı + Node)
 ```
 
 ## "Model" nasıl çalışıyor?
@@ -142,6 +143,15 @@ python3 scripts/sentetik_veri_uret.py
 - **İzleme paneli verileri:** Haftalık PPV, duyarlılık, kayma (PSI), alt grup duyarlılığı, 30 dakika içinde yanıt oranı ve eşik etki tablosu (`izleme.esik_etki`), panelin eşik ihlallerini nasıl gösterdiğini sergilemek için elle seçilmiş sentetik değerlerdir.
 
 **Temsil kontrolü:** Betik sonunda yaş aralığı ve cinsiyet dağılımı yazdırılır. İlk sürümde cinsiyet rastgele seçiliyordu ve 16 hastanın 11'i erkek çıktı. Senaryo hastaları erkek ağırlıklı olduğu için dolgu hastaların cinsiyeti dengelendi (servisteki 17 hastanın son dağılımı: 9 kadın, 8 erkek). Sentetik veride de temsil sorunu olabileceğini bu yüzden açıkça kontrol ediyoruz.
+
+## Testler
+
+`tests/` klasöründeki 40 test, README'deki yönetişim kurallarının skor motorunda gerçekten uygulandığını sentetik veriyle sınar: kapsam dışı hastalar, bayat veri, eksik ve geçersiz vitaller, laboratuvar karantinası, açıklama katkıları, eşik ve NEWS2.
+
+- **Tarayıcıda:** `tests/index.html` dosyasını açın.
+- **Terminalde:** `node tests/calistir.js` (bir test başarısız olursa çıkış kodu 1 olur).
+
+`js/model.js` dosyasında bir kuralı değiştirdiyseniz testleri yeniden çalıştırın.
 
 ## Bilinen sınırlamalar
 
