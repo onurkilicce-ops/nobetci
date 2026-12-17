@@ -7,7 +7,7 @@ GitHub, aşağıdaki Mermaid kodunu otomatik olarak diyagram olarak gösterir.
 ```mermaid
 flowchart TD
     A([Giriş: rol seçimi]) --> B{Rol?}
-    B -->|Hemşire / hekim| C[YZ bildirimi<br/>ne yapar, ne yapmaz, sınırlar]
+    B -->|Hemşire / hekim| C[Sistem bildirimi<br/>ne yapar, ne yapmaz, sınırlar]
     B -->|Kalite yöneticisi| K[İzleme paneli]
     B -->|Hasta / yakını| P[Hasta bilgilendirme]
 

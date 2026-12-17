@@ -783,7 +783,7 @@
         <p class="muted">Karardan etkilenen herkesin sesini duyurabileceği yer: hemşireler skora ve veriye itiraz eder, hastalar ve yakınları KVKK kapsamında başvurur.</p></div></div>
       <div class="grid g3" style="margin-bottom:1rem">
         <div class="card"><h3>Hemşire: "veri hatalı"</h3><p class="small">→ Klinik veri gözetmeni, 2 iş günü. Kaynakta düzeltilir; aynı hata tekrarlıyorsa kalite metriğine yansır.</p></div>
-        <div class="card"><h3>Hemşire / hekim: "uyarı uygun değil"</h3><p class="small">→ Klinik veri gözetmeni haftalık inceler. Örüntü varsa (ör. KOAH hastalarında tekrarlayan uyarı) Klinik Kurul'na eşik veya model önerisi gider.</p></div>
+        <div class="card"><h3>Hemşire / hekim: "uyarı uygun değil"</h3><p class="small">→ Klinik veri gözetmeni haftalık inceler. Örüntü varsa (ör. KOAH hastalarında tekrarlayan uyarı) Klinik Kurul'a eşik veya model önerisi gider.</p></div>
         <div class="card"><h3>Hasta / yakını: başvuru</h3><p class="small">→ KVKK irtibat kişisi, yasal süre en geç 30 gün. Hasta hakkında üretilen skor geçmişi ve kullanılan veriler sade dille açıklanır.</p></div>
       </div>
       <div class="card" style="padding:0"><div class="table-wrap"><table>

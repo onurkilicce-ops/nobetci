@@ -9,11 +9,11 @@ Prototip sekiz öğenin **sekizini de** içerir.
 
 | Öğe | Nerede? |
 |---|---|
-| 1 YZ bildirimi | Ekran 0 (ilk kullanım modalı), üst çubuktaki "YZ destekli karar desteği · karar ekibindir" rozeti, Ekran 3 ("Bu bir öneridir, karar değildir"), Ekran 6 |
+| 1 YZ bildirimi | Ekran 0 (ilk kullanım modalı), üst çubuktaki "Algoritmik karar desteği · karar ekibindir" rozeti, Ekran 3 ("Bu bir öneridir, karar değildir"), Ekran 6 |
 | 2 "Neden bu sonuç?" | Ekran 2 (katkı çubukları, ilk 3 neden, "Skor nasıl hesaplandı?"), Ekran 3 (ilk 3 neden), Ekran 2 soy ağacı ("Verinin yolculuğu": risk hesaplama adımındaki katkılar) |
 | 3 İnsan onayı ve geçersiz kılma | Ekran 2 ve 3 (yapılandırılmış yanıt; geçersiz kılmada gerekçe zorunlu; 30 dk yanıt penceresi), Ekran 8 (kayıt), Ekran 9 (eşik değişikliğinde Klinik Direktör onayı) |
 | 4 İtiraz / düzeltme | Ekran 2 ve 3 ("Veri hatalı"), Ekran 4 (akış ve durum), Ekran 6 (KVKK başvurusu) |
-| 5 Aydınlatma ve amaç | Ekran 6 (sade dil), Ekran 0 (YZ bildirimi), Ekran 3 (kayıt politikası notu), Ekran 6 yazdırma görünümü (servis posteri ve broşür için) |
+| 5 Aydınlatma ve amaç | Ekran 6 (sade dil), Ekran 0 (sistem bildirimi), Ekran 3 (kayıt politikası notu), Ekran 6 yazdırma görünümü (servis posteri ve broşür için) |
 | 6 Belirsizlik | Ekran 1 ve 2 (belirsizlik bandı, eksik bilgi listesi), "ölçüm gerekiyor" durumu, kapsam dışı durumu, eksik vital kartı ("ölçülürse risk ne olur?") |
 | 7 Yönetici izleme | Ekran 5 (PPV, duyarlılık, NEWS2 karşılaştırması, adillik, kayma, alarm yükü, kalibrasyon, veri kalitesi, 30 dk yanıt oranı, veri akışı, olaylar, güvenli mod), Ekran 9 (eşik etki raporu), Ekran 10 (veri kalitesi kontrolleri ve inceleme takibi) |
 | 8 Veri kaynağı ve tazelik | Ekran 1 (tazelik sütunu, toplu giriş uyarısı, "girilmedi" notu), Ekran 2 (kaynak, ölçüm ve giriş zamanı, birim dönüşümü, karantina), Ekran 7 (canlı kaynak akış durumu), tüm ekranlarda veri akışı kesintisi şeridi, Ekran 2 soy ağacı (kaynaktan karara her adım ve sorumlu rolü), Ekran 11 (alan tanımı, birim, kabul aralığı, skora girip girmediği) |
@@ -23,7 +23,7 @@ Prototip sekiz öğenin **sekizini de** içerir.
 | Ekran | Ekrandaki öğe | Öğe no | Yanıt verdiği bulgu / karar | Dosya bölümü |
 |---|---|---|---|---|
 | 0 Giriş | Rol seçimi; her rolün farklı ekran görmesi | – | Erişim tedavi ilişkisine ve role bağlıdır (ABAC) | 6 |
-| 0 Giriş | İlk kullanımda YZ bildirimi: ne yapar, ne yapmaz, sınırları, kayıt politikası | 1, 5 | Klinik direktör: "Hekim nedenini görmeden güvenmez"; AI Act Md. 13 şeffaflık | 1, 8 |
+| 0 Giriş | İlk kullanımda sistem bildirimi: ne yapar, ne yapmaz, sınırları, kayıt politikası | 1, 5 | Klinik direktör: "Hekim nedenini görmeden güvenmez"; AI Act Md. 13 şeffaflık | 1, 8 |
 | 1 Pano | Risk yerine olasılık ve belirsizlik bandı; eşik çizgisi | 6 | Skor bir olasılıktır, tanı değildir (iş sözlüğü: "Risk skoru") | 4, 8 |
 | 1 Pano | NEWS2 her satırda; ≥ 5 ise "protokol gereği değerlendirme" | – | Nöbetçi NEWS2'nin yerine değil yanında çalışır | 1, 8 |
 | 1 Pano | "Ölçüm gerekiyor": 6 saatten eski veride skor yok | 6, 8 | "Bayat veri düşük risk değildir"; tamlık boyutu | Özet, 3 |
