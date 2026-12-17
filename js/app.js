@@ -870,7 +870,7 @@
     const karantina = lab.filter(l => l.durum === "karantina").length;
     return [
       ["tam", "Eksiksiz kayıt", liste.length, eksik, "Eksik ölçüm", "Hemşirelik hizmetleri müdürü",
-        "Beş temel vital bulgu ve bilinç alanını kontrol edin. Eksikleri kaynak sistemde doğrulayın."],
+        "Beş temel vital bulgu, bilinç ve oksijen desteği alanlarını kontrol edin. Eksikleri kaynak sistemde doğrulayın."],
       ["yeni", "Güncel ölçüm", olcum, eski, "Eski ölçüm", "Servis sorumlu hemşiresi",
         `Son ölçümü ${M.BAYAT_SAAT} saatten eski kayıtların ölçüm ve giriş zamanlarını karşılaştırın.`],
       ["aralik", "Geçerlilik kontrolü", olcum, hatali, "Aralık dışı değer", "Klinik veri gözetmeni",
