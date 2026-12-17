@@ -6,7 +6,7 @@
 (function () {
   const C = { ink: "#1b1f24", ink2: "#5b6470", grid: "#e6e9ee", axis: "#c9ced6", s1: "#257de0", s2: "#f47230", crit: "#c8302f", warn: "#b86e00", good: "#1f7a36", neutral: "#8a929c" };
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  const pct = v => Math.round(v * 100) + "%";
+  const pct = v => "%" + Math.round(v * 100); // Türkçe yazım: %86
 
   // Çizgi grafiği: aynı eksende birden çok seri (tek y ekseni)
   function cizgi({ etiketler, seriler, yMin = 0, yMax = 1, yBicim = pct, referanslar = [], yukseklik = 220, genislik = 560 }) {

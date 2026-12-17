@@ -19,7 +19,9 @@
     const s = Math.floor(dk / 60), d = dk % 60;
     return d ? `${s} sa ${d} dk` : `${s} sa`;
   }
-  const yuzde = v => Math.round(v * 100) + "%";
+  const yuzde = v => "%" + Math.round(v * 100); // Türkçe yazım: %86
+  // Birimli değer: yüzde işareti Türkçede sayının önüne gelir (%91), diğer birimler arkaya (26 /dk).
+  const birimli = (deger, birim) => birim === "%" ? "%" + deger : `${deger} ${birim}`.trim();
   const basHarf = h => `${h.ad[0]}. ${h.soyad[0]}.`;
   const hastaBul = id => D.hastalar.concat(D.diger_servis_hastalar || []).find(h => h.id === id);
 
@@ -423,7 +425,7 @@
       const v = s.sonVital;
       [["Solunum", v.rr, "/dk"], ["SpO₂", v.spo2, "%"], ["Oksijen", v.o2 == null ? null : v.o2 ? "Var" : "Yok", ""], ["Sistolik KB", v.sbp, "mmHg"], ["Nabız", v.hr, "/dk"], ["Ateş", v.ates, "°C"], ["AVPU", v.avpu, ""]].forEach(([ad, deger, birim]) => {
         const sorunlu = s.sorunlar.find(x => ({ Solunum: "rr", "SpO₂": "spo2", "Sistolik KB": "sbp", Nabız: "hr", Ateş: "ates" })[ad] === x.alan);
-        const degerHucre = deger == null ? '<span class="badge mid">◌ girilmedi</span>' : `${esc(deger)} ${birim}${sorunlu ? ' <span class="badge high">skora alınmadı</span>' : ""}`;
+        const degerHucre = deger == null ? '<span class="badge mid">◌ girilmedi</span>' : `${esc(birimli(deger, birim))}${sorunlu ? ' <span class="badge high">skora alınmadı</span>' : ""}`;
         kaynakSatirlari.push(`<tr><td>${ad}</td><td class="num">${degerHucre}</td><td>Hemşire bilgi sistemi</td><td class="num">${saat(v.olcum)}</td><td class="num">${saat(v.giris)}</td><td class="num">${sure(s.girisGecikmesiDk)}${s.girisGecikmesiDk > 240 ? " ⚠" : ""}</td></tr>`);
       });
     }
@@ -524,7 +526,7 @@
     ekle("Hemşire girişi", v ? saat(v.olcum) : "Kayıt yok", "Servis hemşiresi",
       v ? `Ölçüm ${tarihSaat(v.olcum)} · Sisteme giriş ${tarihSaat(v.giris)}. Güncellik ölçüm anından hesaplanır.` : "Ölçüm bulunamadı.",
       v ? M.TEMEL_VITALLER.map(k => {
-        const deger = k === "o2" ? (v[k] ? "Var" : "Yok") : v[k] + " " + (birimler[k] || "");
+        const deger = k === "o2" ? (v[k] ? "Var" : "Yok") : birimli(v[k], birimler[k] || "");
         return `${M.ETIKET[k]} · ${v[k] == null ? "Girilmedi" : deger}`;
       }) : []);
     ekle("Veri kalite kontrolü", sorunlar.length ? `${sorunlar.length} bulgu` : "Kaynak kontrolü", "Klinik veri gözetmeni",
