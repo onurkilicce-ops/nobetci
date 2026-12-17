@@ -1,6 +1,6 @@
 # Nöbetçi — Klinik Kötüleşme Erken Uyarı Sistemi (prototip)
 
-**Ders:** Yapay Zeka için Veri Yönetişimi ve Etik Çerçeveler · Acıbadem Mehmet Ali Aydınlar Üniversitesi · 2026-27 Güz
+**Dönem projesi** · Acıbadem Mehmet Ali Aydınlar Üniversitesi · 2026-27 Güz
 **Vaka:** A — Yıldız Sağlık Grubu · **İz:** A — Ürün Deneyimi ve Prototip
 **Grup:** … · **Üyeler:** …
 
@@ -36,7 +36,7 @@ Sunum öncesi demo durumunu temizlemek için giriş ekranındaki **Demo verisini
 
 | # | Ekran | Rota | Kim görür? |
 |---|---|---|---|
-| 0 | Giriş, rol seçimi, YZ bildirimi | `#/` | herkes |
+| 0 | Giriş, rol seçimi, sistem bildirimi | `#/` | herkes |
 | 1 | Servis panosu (hemşire istasyonu) | `#/pano` | hemşire, hekim |
 | 2 | Hasta detayı: "Neden bu sonuç?", veri kaynağı ve tazelik | `#/hasta/P03` | hemşire, hekim |
 | 3 | Mobil bildirim ve yanıt (telefon görünümü) | `#/bildirim/P03` | hemşire |
@@ -73,7 +73,7 @@ Ana senaryodaki kullanıcı yolculuğu: [`docs/ekran-akisi.md`](docs/ekran-akisi
 
 **Kısa akış (yaklaşık 4 dakika):**
 
-1. **Hemşire** rolüyle girin ve YZ bildirimini okuyun. Servis panosunda Yatak 3 en üsttedir; durum "yanıt bekleniyor (30 dk)".
+1. **Hemşire** rolüyle girin ve sistem bildirimini okuyun. Servis panosunda Yatak 3 en üsttedir; durum "yanıt bekleniyor (30 dk)".
 2. Yatak 3'ü açın. "Neden bu sonuç?" paneli, veri tazeliği tablosu, 24 saatlik eğilim ve yanıt penceresi görünür.
 3. **Mobil bildirim görünümü**ne geçin. Kilit ekranında yalnızca baş harfler var. Yanıtı gerekçesiz kaydetmeyi deneyin: sistem izin vermez.
 4. Panoya dönün: Yatak 12 (bayat veri, skor yok), Yatak 17 (solunum sayısı girilmemiş), Yatak 5 ve 9 (kapsam dışı), Yatak 16 (nabız 300, skora alınmadı), Yatak 15 (birimsiz potasyum, karantinada).
@@ -82,7 +82,7 @@ Ana senaryodaki kullanıcı yolculuğu: [`docs/ekran-akisi.md`](docs/ekran-akisi
 
 **Ek sahneler (zaman kalırsa ya da soru gelirse):**
 
-- **Eksik vital:** Yatak 17'yi açın. Risk %13 görünür ama belirsizlik aralığı %9–35'tir ve bildirim eşiğini geçer. "Eksik değer normal değer değildir" kartı, solunum sayısı ölçülünce riskin hangi aralığa düşeceğini gösterir.
+- **Eksik vital:** Yatak 17’nin NEWS2 hücresinde “eksik” yazar. Hasta detayında eksik solunum sayısını kontrol edin. Risk %13 görünür ama belirsizlik aralığı %9–35'tir ve bildirim eşiğini geçer. "Eksik değer normal değer değildir" kartı, solunum sayısı ölçülünce riskin hangi aralığa düşeceğini gösterir.
 - **ABAC ve acil erişim:** Hemşire rolünde panodaki "H1-DAH-04 · Yatak 22" düğmesine basın. Hangi kuralın sağlanmadığı görünür. Gerekçeyle acil erişim açın; hasta ekranında kırmızı uyarı şeridi çıkar. Sonra hekim rolüyle aynı hastayı açın: nöbetçi hekim olduğu için kurallara uygundur.
 - **Yanıtsız uyarı:** Mobil bildirim ekranında "30 dakika ileri sar" düğmesine basın. Panoda Yatak 3 "yanıtsız · sistem sinyali" olur; kayıtta kişi alanı boştur.
 - **Eşik yönetimi:** Kalite rolünde *Eşik yönetimi* ekranında eşiği %20'ye çekin: alarm bütçesi aşılır ve Klinik Direktör onayı kilitlenir. %35'i önerip onaylayın: pano ve model kartı yeni eşiği kullanır. Hiçbir eşiğin adillik ölçütünü bütçeyle birlikte sağlamadığını gösterin.
@@ -124,7 +124,7 @@ Yönetişim kuralları skordan önce uygulanır:
 - Birimi tanımsız laboratuvar sonucu karantinaya alınır; mg/dL gibi bilinen birimler SI birimine çevrilir.
 - Belirsizlik bandı eksik bilgi arttıkça genişler (prototipte basit bir kural).
 
-NEWS2, Royal College of Physicians (2017) puanlamasıyla, modelden bağımsız olarak hesaplanır ve her ekranda modelin yanında gösterilir.
+NEWS2, Royal College of Physicians (2017) puanlamasıyla modelden bağımsız hesaplanır. Yedi bileşenden biri eksik veya geçersizse toplam ve klinik yanıt üretilmez. Panoda “eksik” görünür. Güvenli modda bu kayıt NEWS2 bildirimi tetiklemez. Tüm ölçümleri normal ve tam olan hastada 0 geçerli bir toplamdır.
 
 ## Sentetik veri nasıl üretildi?
 
@@ -146,7 +146,7 @@ python3 scripts/sentetik_veri_uret.py
 
 ## Testler
 
-`tests/` klasöründeki 40 test, README'deki yönetişim kurallarının skor motorunda gerçekten uygulandığını sentetik veriyle sınar: kapsam dışı hastalar, bayat veri, eksik ve geçersiz vitaller, laboratuvar karantinası, açıklama katkıları, eşik ve NEWS2.
+`tests/` klasöründeki 50 test, README'deki yönetişim kurallarının skor motorunda gerçekten uygulandığını sentetik veriyle sınar: kapsam dışı hastalar, bayat veri, eksik ve geçersiz vitaller, laboratuvar karantinası, açıklama katkıları, eşik ve NEWS2.
 
 - **Tarayıcıda:** `tests/index.html` dosyasını açın.
 - **Terminalde:** `node tests/calistir.js` (bir test başarısız olursa çıkış kodu 1 olur).

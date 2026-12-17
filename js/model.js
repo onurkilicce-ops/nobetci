@@ -27,8 +27,8 @@
   const GECERLI = {
     rr: [4, 60], spo2: [50, 100], sbp: [40, 300], hr: [20, 250], ates: [30, 45],
   };
-  // Her ölçümde girilmesi beklenen vitaller (Bölüm 3, metrik 5: "beş temel vital" + bilinç)
-  const TEMEL_VITALLER = ["rr", "spo2", "sbp", "hr", "ates", "avpu"];
+  // Her ölçümde girilmesi beklenen vitaller (Bölüm 3, metrik 5: "beş temel vital" + bilinç ve oksijen desteği)
+  const TEMEL_VITALLER = ["rr", "spo2", "sbp", "hr", "ates", "avpu", "o2"];
 
   const ETIKET = {
     rr: "Solunum sayısı", spo2: "SpO₂", o2: "Oksijen desteği", sbp: "Sistolik kan basıncı",
@@ -55,22 +55,27 @@
 
   // --- NEWS2 (Royal College of Physicians, 2017; SpO₂ ölçeği 1) ----------------
   function news2(v) {
-    if (!v) return null;
-    // Eksik ya da geçersiz parametre 0 puan alır; bu yüzden NEWS2 olduğundan düşük
-    // görünebilir ve "eksik" olarak işaretlenir (Bölüm 3, metrik 5).
-    const eksik = ["rr", "spo2", "sbp", "hr", "ates", "avpu"].filter(k => v[k] == null);
+    return v ? news2Hesapla(dogrula(v).temiz) : null;
+  }
+
+  function news2Hesapla(v) {
+    // Eksik ölçümde kısmi toplam, normal bir sonuç gibi yorumlanabilir.
+    const eksik = TEMEL_VITALLER.filter(k => v[k] == null);
+    if (eksik.length) {
+      return { toplam: null, parcalar: {}, eksikParametre: true, eksikler: eksik, klinikYanit: null };
+    }
     const p = {
-      rr: v.rr == null ? 0 : v.rr <= 8 ? 3 : v.rr <= 11 ? 1 : v.rr <= 20 ? 0 : v.rr <= 24 ? 2 : 3,
-      spo2: v.spo2 == null ? 0 : v.spo2 <= 91 ? 3 : v.spo2 <= 93 ? 2 : v.spo2 <= 95 ? 1 : 0,
+      rr: v.rr <= 8 ? 3 : v.rr <= 11 ? 1 : v.rr <= 20 ? 0 : v.rr <= 24 ? 2 : 3,
+      spo2: v.spo2 <= 91 ? 3 : v.spo2 <= 93 ? 2 : v.spo2 <= 95 ? 1 : 0,
       o2: v.o2 ? 2 : 0,
-      sbp: v.sbp == null ? 0 : v.sbp <= 90 ? 3 : v.sbp <= 100 ? 2 : v.sbp <= 110 ? 1 : v.sbp <= 219 ? 0 : 3,
-      hr: v.hr == null ? 0 : v.hr <= 40 ? 3 : v.hr <= 50 ? 1 : v.hr <= 90 ? 0 : v.hr <= 110 ? 1 : v.hr <= 130 ? 2 : 3,
-      avpu: v.avpu == null ? 0 : v.avpu === "A" ? 0 : 3,
-      ates: v.ates == null ? 0 : v.ates <= 35 ? 3 : v.ates <= 36 ? 1 : v.ates <= 38 ? 0 : v.ates <= 39 ? 1 : 2,
+      sbp: v.sbp <= 90 ? 3 : v.sbp <= 100 ? 2 : v.sbp <= 110 ? 1 : v.sbp <= 219 ? 0 : 3,
+      hr: v.hr <= 40 ? 3 : v.hr <= 50 ? 1 : v.hr <= 90 ? 0 : v.hr <= 110 ? 1 : v.hr <= 130 ? 2 : 3,
+      avpu: v.avpu === "A" ? 0 : 3,
+      ates: v.ates <= 35 ? 3 : v.ates <= 36 ? 1 : v.ates <= 38 ? 0 : v.ates <= 39 ? 1 : 2,
     };
     const toplam = Object.values(p).reduce((a, b) => a + b, 0);
     const tekli3 = Object.values(p).some(x => x === 3);
-    return { toplam, parcalar: p, eksikParametre: eksik.length > 0, eksikler: eksik, klinikYanit: toplam >= 7 ? "acil" : (toplam >= 5 || tekli3) ? "acil-değerlendirme" : toplam >= 1 ? "düşük" : "rutin" };
+    return { toplam, parcalar: p, eksikParametre: false, eksikler: eksik, klinikYanit: toplam >= 7 ? "acil" : (toplam >= 5 || tekli3) ? "acil-değerlendirme" : toplam >= 1 ? "düşük" : "rutin" };
   }
 
   const dk = (a, b) => (new Date(b) - new Date(a)) / 60000;
@@ -82,8 +87,14 @@
     const temiz = Object.assign({}, v);
     for (const [k, [lo, hi]] of Object.entries(GECERLI)) {
       if (v[k] == null) continue;
-      if (v[k] < lo || v[k] > hi) {
+      if (!Number.isFinite(v[k]) || v[k] < lo || v[k] > hi) {
         sorunlar.push({ alan: k, deger: v[k], mesaj: `${ETIKET[k]} ${v[k]} fizyolojik aralık dışında (${lo}–${hi}); skora alınmadı, kontrol edin.` });
+        temiz[k] = null;
+      }
+    }
+    for (const [k, uygun] of [["o2", typeof v.o2 === "boolean"], ["avpu", ["A", "V", "P", "U"].includes(v.avpu)]]) {
+      if (v[k] != null && !uygun) {
+        sorunlar.push({ alan: k, deger: v[k], mesaj: ETIKET[k] + " geçersiz, kaynağı kontrol edin." });
         temiz[k] = null;
       }
     }
@@ -108,7 +119,7 @@
     sonuc.tazelikDk = dk(son.olcum, simdi);
     sonuc.girisGecikmesiDk = dk(son.olcum, son.giris);
     // NEWS2 geçersiz değerle hesaplanmaz: sorunlu parametre "eksik" sayılır
-    sonuc.news2 = news2(temiz);
+    sonuc.news2 = news2Hesapla(temiz);
 
     // Kapsam kuralları (model kartı: kullanım dışı alanlar)
     if (hasta.yas < 18 || hasta.gebe) {
@@ -133,7 +144,7 @@
     }
     if (temiz.rr != null) ekle("rr", temiz.rr, "/dk", sekil.rr(temiz.rr), vitalKaynak);
     if (temiz.spo2 != null) ekle("spo2", temiz.spo2, "%", sekil.spo2(temiz.spo2), vitalKaynak);
-    ekle("o2", temiz.o2 ? "Var" : "Yok", "", sekil.o2(temiz.o2), vitalKaynak);
+    if (temiz.o2 != null) ekle("o2", temiz.o2 ? "Var" : "Yok", "", sekil.o2(temiz.o2), vitalKaynak);
     if (temiz.sbp != null) ekle("sbp", temiz.sbp, "mmHg", sekil.sbp(temiz.sbp), vitalKaynak);
     if (temiz.hr != null) ekle("hr", temiz.hr, "/dk", sekil.hr(temiz.hr), vitalKaynak);
     if (temiz.ates != null) ekle("ates", temiz.ates, "°C", sekil.ates(temiz.ates), vitalKaynak);
@@ -192,6 +203,7 @@
    * göstermek ve ölçümü tamamlatmaktır.
    */
   const OLASI_ARALIKLAR = {
+    o2: [["Yok", false], ["Var", true]],
     rr: [["12–20 /dk", 16], ["21–24 /dk", 22], ["≥ 25 /dk", 26]],
     spo2: [["≥ %96", 97], ["%92–95", 93], ["≤ %91", 90]],
     sbp: [["≥ 111 mmHg", 125], ["91–110 mmHg", 100], ["≤ 90 mmHg", 85]],
