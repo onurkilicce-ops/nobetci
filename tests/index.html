@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nöbetçi — Yönetişim kuralı testleri</title>
+  <style>
+    :root { --ok: #1b7a3d; --hata: #b3261e; --cizgi: #d9dee5; --soluk: #5b6675; }
+    body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0; background: #f5f7fa; color: #12263f; line-height: 1.45; }
+    main { max-width: 860px; margin: 0 auto; padding: 2rem 1.2rem 3rem; }
+    h1 { font-size: 1.5rem; margin: 0 0 .3rem; }
+    p.alt { color: var(--soluk); margin: 0 0 1.5rem; }
+    .ozet { padding: 1rem 1.2rem; border-radius: 8px; font-weight: 600; margin-bottom: 1.5rem; background: #fff; border-left: 6px solid var(--ok); }
+    .ozet.kirmizi { border-left-color: var(--hata); }
+    section { background: #fff; border-radius: 8px; padding: .4rem 1.2rem .8rem; margin-bottom: 1rem; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+    h2 { font-size: 1.05rem; margin: .8rem 0 .4rem; }
+    ul { list-style: none; margin: 0; padding: 0; }
+    li { padding: .45rem 0; border-top: 1px solid var(--cizgi); display: grid; grid-template-columns: 1.6rem 1fr; }
+    li:first-child { border-top: 0; }
+    .isaret { font-weight: 700; }
+    .gecti .isaret { color: var(--ok); }
+    .kaldi .isaret { color: var(--hata); }
+    .hata { grid-column: 2; color: var(--hata); font-size: .88rem; margin-top: .2rem; }
+    footer { color: var(--soluk); font-size: .85rem; margin-top: 2rem; }
+    a { color: #1d5fbf; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Yönetişim kuralı testleri</h1>
+    <p class="alt">Skor motorunun (<code>js/model.js</code>) README'deki ve Yönetişim Dosyası'ndaki kuralları gerçekten uyguladığını sentetik veriyle kontrol eder. <a href="../index.html">Prototipe dön</a></p>
+    <div id="ozet" class="ozet" role="status">Testler çalışıyor…</div>
+    <div id="sonuclar"></div>
+    <footer>Terminalden çalıştırmak için: <code>node tests/calistir.js</code></footer>
+  </main>
+
+  <script src="../data/sentetik_veri.js"></script>
+  <script src="../js/model.js"></script>
+  <script src="model-testleri.js"></script>
+  <script>
+    (function () {
+      const { sonuclar, gecen, kalan, toplam } = window.NobetciTestleri.calistir();
+      const ozet = document.getElementById("ozet");
+      ozet.textContent = kalan
+        ? `✘ ${toplam} testten ${kalan} tanesi başarısız, ${gecen} tanesi geçti.`
+        : `✔ ${toplam} testin tamamı geçti.`;
+      if (kalan) ozet.classList.add("kirmizi");
+
+      const kap = document.getElementById("sonuclar");
+      const gruplar = [...new Set(sonuclar.map(s => s.grup))];
+      gruplar.forEach(g => {
+        const bolum = document.createElement("section");
+        const baslik = document.createElement("h2");
+        const liste = sonuclar.filter(s => s.grup === g);
+        baslik.textContent = `${g} (${liste.filter(s => s.gecti).length}/${liste.length})`;
+        const ul = document.createElement("ul");
+        liste.forEach(s => {
+          const li = document.createElement("li");
+          li.className = s.gecti ? "gecti" : "kaldi";
+          const isaret = document.createElement("span");
+          isaret.className = "isaret";
+          isaret.textContent = s.gecti ? "✔" : "✘";
+          isaret.setAttribute("aria-label", s.gecti ? "geçti" : "başarısız");
+          const ad = document.createElement("span");
+          ad.textContent = s.ad;
+          li.append(isaret, ad);
+          if (!s.gecti) {
+            const h = document.createElement("span");
+            h.className = "hata";
+            h.textContent = s.hata;
+            li.append(h);
+          }
+          ul.append(li);
+        });
+        bolum.append(baslik, ul);
+        kap.append(bolum);
+      });
+    })();
+  </script>
+</body>
+</html>
