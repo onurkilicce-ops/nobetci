@@ -107,6 +107,8 @@
           if (yd && yd.durum === "bekliyor") return `<span class="badge high"><span class="ico">▲</span>Yüksek · yanıt bekleniyor (${Math.round(yd.kalan)} dk)</span>`;
           if (yd && yd.durum === "yanitsiz") return `<span class="badge high"><span class="ico">▲</span>Yüksek · yanıtsız ${Math.round(yd.gecen)} dk</span><div class="small muted">sistem sinyali · kişiye atfedilmez</div>`;
           if (yd && yd.durum === "yanitlandi" && yd.pencereDisi) return `<span class="badge high"><span class="ico">▲</span>Yüksek · yanıtlandı (30 dk sonrası)</span>`;
+          if (yanit && /^Klinik olarak uygun değil/.test(yanit.secim)) return `<span class="badge neutral"><span class="ico">▲</span>Yüksek · hemşire geçersiz kıldı</span>`;
+          if (yanit && yanit.secim === "Veri hatalı") return `<span class="badge high"><span class="ico">▲</span>Yüksek · veri hatalı bildirildi</span>`;
           return `<span class="badge high"><span class="ico">▲</span>Yüksek${yanit ? " · yanıtlandı" : " · bildirim gönderildi"}</span>`;
         }
         if (s.eksikVital.some(e => e.neden === "geçersiz değer")) return `<span class="badge neutral"><span class="ico">⚠</span>Vital değeri kontrol edin</span>`;
@@ -237,7 +239,7 @@
       const hedef = { hemsire: "pano", hekim: "pano", kalite: "izleme", hasta: "hasta-bilgi" }[rol];
       location.hash = "#/" + hedef;
     }));
-    $("#sifirla").addEventListener("click", () => { S.sifirla(); esikSecim = null; esikGerekce = ""; toast("Demo verisi sıfırlandı."); yonlendir(); });
+    $("#sifirla").addEventListener("click", () => { S.sifirla(); esikSecim = null; esikGerekce = ""; bireyselAcik = false; telefonAdimi = "kilit"; toast("Demo verisi sıfırlandı."); yonlendir(); });
   }
 
   // =====================================================================
@@ -387,6 +389,7 @@
       <div class="callout warn">Eksik veya geçersiz alanlar: ${esc(n2.eksikler.map(k => M.ETIKET[k]).join(", "))}. Ölçümleri kontrol edip tamamlayın.</div>
     </div>` : n2 ? `<div class="card">
       <div class="row" style="justify-content:space-between"><h2>NEWS2</h2><span class="badge neutral">kural tabanlı · doğrulanmış skor</span></div>
+      ${s.durum === "bayat" ? `<div class="callout warn small">Bu değer ${sure(s.tazelikDk)} önceki ölçüme ait; güncel durumu göstermez. Önce ölçüm yapın.</div>` : ""}
       <div class="row" style="align-items:baseline;gap:.6rem"><span class="bignum">${n2.toplam}</span>
         <span class="muted small">${n2.klinikYanit === "acil" ? "≥ 7: acil klinik yanıt" : n2.klinikYanit === "acil-değerlendirme" ? "5–6 ya da tekli 3: acil değerlendirme" : n2.klinikYanit === "düşük" ? "1–4: düşük" : "0: rutin izlem"}</span></div>
       <p class="small muted">Nöbetçi NEWS2'nin yerine değil, yanında çalışır. Güvenli modda yalnızca NEWS2 gösterilir.</p></div>` : "";
@@ -429,7 +432,7 @@
     });
     const kaynakKart = `<div class="card">
       <h2>Veri kaynağı ve tazelik</h2>
-      ${s.girisGecikmesiDk > 240 ? `<div class="callout warn" style="margin-bottom:.6rem">Son vital ${saat(s.sonVital.olcum)}'de ölçülmüş ama ${saat(s.sonVital.giris)}'de girilmiş (vardiya sonu toplu giriş). Skor ölçüm zamanına göre hesaplanır.</div>` : ""}
+      ${s.girisGecikmesiDk > 240 ? `<div class="callout warn" style="margin-bottom:.6rem">Son vital ölçümü: saat ${saat(s.sonVital.olcum)} · sisteme giriş: saat ${saat(s.sonVital.giris)} (vardiya sonu toplu giriş). Skor ölçüm zamanına göre hesaplanır.</div>` : ""}
       ${s.sorunlar.map(x => `<div class="callout crit" style="margin-bottom:.5rem">${esc(x.mesaj)}</div>`).join("")}
       <div class="table-wrap"><table><thead><tr><th>Bulgu</th><th>Değer</th><th>Kaynak</th><th>Ölçüm</th><th>Giriş</th><th>Gecikme / yaş</th></tr></thead><tbody>${kaynakSatirlari.join("")}</tbody></table></div>
       <p class="small muted" style="margin-top:.5rem">Kullanılmayan kaynaklar: hemşire serbest metin notları, yoğun bakım monitör verisi, sigorta türü, ölçüm sıklığı (Bölüm 2 ve 7).</p>
@@ -866,7 +869,9 @@
     const olcum = say(s => s.sonVital);
     const eksik = say(s => M.TEMEL_VITALLER.some(k => s.sonVital?.[k] == null));
     const eski = say(s => s.tazelikDk > M.BAYAT_SAAT * 60);
-    const hatali = say(s => s.sorunlar.length);
+    // Laboratuvar karantinası "Birim uyumu" satırında sayılır; burada yalnızca vital alanları.
+    const vitalAlani = x => M.TEMEL_VITALLER.includes(x.alan);
+    const hatali = say(s => s.sorunlar.some(vitalAlani));
     const karantina = lab.filter(l => l.durum === "karantina").length;
     return [
       ["tam", "Eksiksiz kayıt", liste.length, eksik, "Eksik ölçüm", "Hemşirelik hizmetleri müdürü",
@@ -1476,7 +1481,9 @@
     const app = $("#app");
     if (rota === "") { app.innerHTML = giris(); girisBagla(); return; }
     if (st.rol && !S.ROLLER[st.rol].rotalar.includes(rota)) { app.innerHTML = erisimYok(rota); S.logla("Erişim reddedildi", `"${rota}" ekranı`); return; }
-    if ((st.rol === "hemsire" || st.rol === "hekim") && !st.ydBildirimiGoruldu[st.rol]) {
+    // Model kartı, bilgilendirme penceresinin kendi bağlantısıdır: onay beklenmeden açılır,
+    // yoksa pencere aynı sayfada yeniden açılıp kullanıcıyı döngüye sokar.
+    if ((st.rol === "hemsire" || st.rol === "hekim") && !st.ydBildirimiGoruldu[st.rol] && rota !== "model-karti") {
       app.innerHTML = ""; sistemBildirimi(st.rol, yonlendir); return;
     }
     const ekranlar = {
